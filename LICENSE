@@ -25,6 +25,3 @@ Third-party code (not covered by the MIT license above)
 
 - src/mecanica_blender/pygears/  : from FreeCAD "gears" (pygears), licensed under
   the GNU LGPL v2 or later. See src/mecanica_blender/pygears/LICENSE.txt.
-- PrecisionGears/                : "Precision Gears Lite" by Missing Field, licensed
-  under the GNU GPL v3. See PrecisionGears/LICENSE.md. Kept for reference only;
-  it is not part of the released add-on.

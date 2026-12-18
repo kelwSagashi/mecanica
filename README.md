@@ -405,5 +405,4 @@ Veja o [CONTRIBUTING.md](CONTRIBUTING.md). As mudanças de cada versão ficam no
 ## Licença
 
 O código do addon é distribuído sob a [licença MIT](LICENSE). O gerador de dentes em
-`src/mecanica_blender/pygears/` vem do FreeCAD gears e continua sob a LGPL v2 ou posterior; a pasta
-`PrecisionGears/` (GPL v3) é só referência e não entra no addon publicado.
+`src/mecanica_blender/pygears/` vem do FreeCAD gears e continua sob a LGPL v2 ou posterior.
