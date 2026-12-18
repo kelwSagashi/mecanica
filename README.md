@@ -6,6 +6,18 @@ cremalheiras, polias/correias, sem-fim, **motores completos (virabrequim, pistõ
 e peças que **só se movem quando são tocadas** (empurrar por contato, came e seguidor, alavancas,
 luvas deslizando num eixo).
 
+## Demonstração
+
+Clique na prévia para abrir o vídeo completo.
+
+| Vídeo 1 | Vídeo 2 |
+|---|---|
+| [![Demonstração 1](docs/videos/demo-1-preview.gif)](docs/videos/demo-1.mp4) | [![Demonstração 2](docs/videos/demo-2-preview.gif)](docs/videos/demo-2.mp4) |
+
+![Motor montado com roda, embreagem, câmbio e comando de válvulas](docs/images/motor-montado.png)
+
+![Corrente com 2 rodas criada pelo painel "Adicionar peça mecânica"](docs/images/corrente-2-rodas.png)
+
 ## Instalação
 
 1. Blender > *Edit > Preferences > Add-ons > Install...*
