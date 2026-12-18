@@ -83,7 +83,7 @@ as duas iguais. A action sobe a versão, escreve a seção nova do `CHANGELOG.md
 
 1. Rode a action **Release** e baixe o `mecanica_blender-X.Y.Z.zip` da Release.
 2. Em <https://extensions.blender.org/submit/> (com sua conta Blender ID), envie esse zip.
-3. Na primeira vez, preencha a página da extensão (descrição, ícone `docs/icon/icon.png` de 256×256 e capturas de tela de `docs/images`) e aguarde a revisão.
+3. Na primeira vez, preencha a página da extensão (descrição, ícone `docs/icon/icon.png` de 256×256, imagem de destaque `docs/icon/featured.png` de 1920×1080 e capturas de tela de `docs/images`) e aguarde a revisão.
 4. Nas versões seguintes, envie o zip novo em *Manage Extension > Upload New Version*.
 
 Para validar antes de enviar: `blender --command extension validate src/mecanica_blender` (Blender 4.2+).
