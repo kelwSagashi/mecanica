@@ -20,9 +20,19 @@ Clique na prévia para abrir o vídeo completo.
 
 ## Instalação
 
+Baixe a versão mais recente em [Releases](https://github.com/kelwSagashi/mecanica/releases/latest).
+
+**Blender 4.2 ou mais novo (extensão)**
+
+1. Baixe **`mecanica_blender-X.Y.Z.zip`**.
+2. Arraste o arquivo para dentro do Blender, ou use *Edit > Preferences > Get Extensions >
+   (menu ⌄) > Install from Disk...*.
+3. Na Vista 3D, aperte **N** e abra a aba **Mecânica**.
+
+**Blender 3.4 a 4.1 (addon clássico)**
+
 1. Blender > *Edit > Preferences > Add-ons > Install...*
-2. Escolha o arquivo **`mecanica_blender.zip`** (não descompacte). Baixe a versão mais recente em
-   [Releases](https://github.com/kelwSagashi/mecanica/releases/latest).
+2. Escolha o arquivo **`mecanica_blender.zip`** (não descompacte).
 3. Marque **"Animation: Mecânica Automática"**.
 4. Na Vista 3D, aperte **N** e abra a aba **Mecânica**.
 
@@ -404,5 +414,6 @@ Veja o [CONTRIBUTING.md](CONTRIBUTING.md). As mudanças de cada versão ficam no
 
 ## Licença
 
-O código do addon é distribuído sob a [licença MIT](LICENSE). O gerador de dentes em
+O código do addon é distribuído sob a [GNU GPL v3 ou posterior](LICENSE), a licença exigida pelo
+extensions.blender.org. O gerador de dentes em
 `src/mecanica_blender/pygears/` vem do FreeCAD gears e continua sob a LGPL v2 ou posterior.

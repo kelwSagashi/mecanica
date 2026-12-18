@@ -1,0 +1,20 @@
+name: Instalar Blender
+description: Baixa o Blender 4.2 LTS mais recente (Linux) e coloca o executável no PATH.
+runs:
+  using: composite
+  steps:
+    - name: Dependências do sistema
+      shell: bash
+      run: |
+        sudo apt-get update -qq
+        sudo apt-get install -y -qq libxxf86vm1 libxfixes3 libxi6 libxkbcommon0 libsm6 libgl1 libegl1 >/dev/null
+    - name: Baixar Blender 4.2 LTS
+      shell: bash
+      run: |
+        file=$(curl -s https://download.blender.org/release/Blender4.2/ | grep -o 'blender-4\.2\.[0-9]*-linux-x64\.tar\.xz' | sort -uV | tail -1)
+        echo "Baixando $file"
+        curl -sSL "https://download.blender.org/release/Blender4.2/$file" | tar -xJ -C "$RUNNER_TEMP"
+        echo "$RUNNER_TEMP/${file%.tar.xz}" >> "$GITHUB_PATH"
+    - name: Versão
+      shell: bash
+      run: blender --version | head -1

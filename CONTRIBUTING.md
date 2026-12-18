@@ -74,9 +74,20 @@ As versões seguem o [Versionamento Semântico](https://semver.org/lang/pt-BR/) 
   a versão que já está no `__init__.py`).
 - **Automática:** um push na `main` que muda a versão no `__init__.py`.
 
-A action sobe a versão, escreve a seção nova do `CHANGELOG.md` com os commits desde a última tag, cria a tag
-`vX.Y.Z` e publica a Release com o `mecanica_blender.zip` pronto para instalar.
+A versão também fica no `blender_manifest.toml` (usado pelas extensões do Blender 4.2+); a action mantém
+as duas iguais. A action sobe a versão, escreve a seção nova do `CHANGELOG.md` com os commits desde a última tag, cria a tag
+`vX.Y.Z` e publica a Release com dois pacotes: `mecanica_blender-X.Y.Z.zip` (extensão, Blender 4.2+, gerado com
+`blender --command extension build`) e `mecanica_blender.zip` (addon clássico, Blender 3.x).
+
+### Publicar no extensions.blender.org
+
+1. Rode a action **Release** e baixe o `mecanica_blender-X.Y.Z.zip` da Release.
+2. Em <https://extensions.blender.org/submit/> (com sua conta Blender ID), envie esse zip.
+3. Na primeira vez, preencha a página da extensão (descrição, ícone e capturas de tela) e aguarde a revisão.
+4. Nas versões seguintes, envie o zip novo em *Manage Extension > Upload New Version*.
+
+Para validar antes de enviar: `blender --command extension validate src/mecanica_blender` (Blender 4.2+).
 
 ## Licença
 
-Ao contribuir, você concorda que sua contribuição será distribuída sob a [licença MIT](LICENSE).
+Ao contribuir, você concorda que sua contribuição será distribuída sob a [GNU GPL v3 ou posterior](LICENSE).

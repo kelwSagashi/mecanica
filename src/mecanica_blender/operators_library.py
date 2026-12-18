@@ -25,6 +25,9 @@ def _prefs():
 
 
 def _user_dir(sub):
+    # Instalado como extensão (Blender 4.2+): usa a pasta de dados própria da extensão.
+    if __package__.startswith("bl_ext.") and hasattr(bpy.utils, "extension_path_user"):
+        return bpy.utils.extension_path_user(__package__, path=sub, create=True)
     try:
         path = bpy.utils.user_resource('SCRIPTS', path=sub, create=True)
     except TypeError:                                   # Blender antigo

@@ -4,7 +4,9 @@ name: Release
 #  - manual (Actions > Release > Run workflow): escolha patch, minor ou major para subir a versão,
 #    ou "atual" para publicar a versão que já está em bl_info;
 #  - automático: quando um push na main muda a versão em src/mecanica_blender/__init__.py.
-# Em ambos os casos: atualiza o CHANGELOG.md, cria a tag vX.Y.Z e a Release com o mecanica_blender.zip.
+# Em ambos os casos: atualiza o CHANGELOG.md, cria a tag vX.Y.Z e a Release com dois pacotes:
+#  - mecanica_blender-X.Y.Z.zip: extensão para Blender 4.2+ (é este que vai para o extensions.blender.org);
+#  - mecanica_blender.zip: instalação clássica de addon (Blender 3.x e 4.x).
 
 on:
   workflow_dispatch:
@@ -16,7 +18,7 @@ on:
         default: patch
   push:
     branches: [main]
-    paths: [src/mecanica_blender/__init__.py]
+    paths: [src/mecanica_blender/__init__.py, src/mecanica_blender/blender_manifest.toml]
 
 permissions:
   contents: write
@@ -41,6 +43,16 @@ jobs:
         id: prep
         run: python .github/scripts/release.py "${{ github.event_name == 'workflow_dispatch' && inputs.bump || 'atual' }}"
 
+      - uses: ./.github/actions/setup-blender
+        if: steps.prep.outputs.skip == 'false'
+
+      - name: Gerar pacote de extensão (Blender 4.2+)
+        if: steps.prep.outputs.skip == 'false'
+        run: |
+          blender --command extension validate src/mecanica_blender
+          blender --command extension build --source-dir src/mecanica_blender --output-dir dist
+          ls -l dist
+
       - name: Commit da versão e tag
         if: steps.prep.outputs.skip == 'false'
         env:
@@ -48,7 +60,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add CHANGELOG.md src/mecanica_blender/__init__.py
+          git add CHANGELOG.md src/mecanica_blender/__init__.py src/mecanica_blender/blender_manifest.toml
           if ! git diff --cached --quiet; then
             git commit -m "chore(release): $TAG [skip ci]"
             git push origin HEAD:main
@@ -62,6 +74,6 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ steps.prep.outputs.tag }}
         run: |
-          gh release create "$TAG" dist/mecanica_blender.zip \
+          gh release create "$TAG" dist/*.zip \
             --title "Mecânica Automática $TAG" \
             --notes-file dist/notes.md

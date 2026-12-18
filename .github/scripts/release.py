@@ -5,7 +5,9 @@ Uso (na action):
 bump: "patch", "minor", "major" (sobe a versão em bl_info) ou "atual" (publica a versão que já está lá).
 
 Escreve em $GITHUB_OUTPUT: version, tag, skip (true se a tag já existe).
-Gera dist/mecanica_blender.zip e dist/notes.md, e atualiza CHANGELOG.md.
+Gera dist/mecanica_blender.zip (instalação clássica, Blender 3.x/4.x) e dist/notes.md, atualiza
+CHANGELOG.md e mantém a versão do blender_manifest.toml igual à do bl_info.
+O pacote de extensão (Blender 4.2+) é gerado na action com `blender --command extension build`.
 """
 import datetime
 import os
@@ -18,6 +20,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 ADDON = ROOT / "src" / "mecanica_blender"
 INIT = ADDON / "__init__.py"
+MANIFEST = ADDON / "blender_manifest.toml"
+MANIFEST_RE = re.compile(r'^version\s*=\s*"[^"]*"', re.M)
 CHANGELOG = ROOT / "CHANGELOG.md"
 DIST = ROOT / "dist"
 VERSION_RE = re.compile(r'("version"\s*:\s*\()(\d+)\s*,\s*(\d+)\s*,\s*(\d+)(\))')
@@ -48,6 +52,14 @@ def write_version(v):
     text = INIT.read_text(encoding="utf-8")
     text = VERSION_RE.sub(lambda m: f"{m.group(1)}{v[0]}, {v[1]}, {v[2]}{m.group(5)}", text, count=1)
     INIT.write_text(text, encoding="utf-8", newline="\n")
+    write_manifest_version(v)
+
+
+def write_manifest_version(v):
+    if MANIFEST.exists():
+        text = MANIFEST.read_text(encoding="utf-8")
+        text = MANIFEST_RE.sub(f'version = "{v[0]}.{v[1]}.{v[2]}"', text, count=1)
+        MANIFEST.write_text(text, encoding="utf-8", newline="\n")
 
 
 def bump(v, kind):
@@ -144,11 +156,16 @@ def main():
         return
     if kind != "atual":
         write_version(version)
+    else:
+        write_manifest_version(version)
     body = update_changelog(vstr, commit_lines(previous_tag()))
     build_zip()
     (DIST / "notes.md").write_text(
-        f"{body}\n\n**Instalação:** baixe `mecanica_blender.zip` abaixo e, no Blender, use "
-        "*Edit > Preferences > Add-ons > Install...* (não descompacte).\n",
+        f"{body}\n\n**Instalação**\n\n"
+        f"- Blender 4.2 ou mais novo: baixe `mecanica_blender-{vstr}.zip` e arraste para o Blender, ou use "
+        "*Edit > Preferences > Get Extensions > Install from Disk*.\n"
+        "- Blender 3.x a 4.1: baixe `mecanica_blender.zip` e use *Edit > Preferences > Add-ons > Install...* "
+        "(não descompacte).\n",
         encoding="utf-8",
     )
     output(version=vstr, tag=tag, skip="false")

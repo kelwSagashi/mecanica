@@ -1,0 +1,32 @@
+schema_version = "1.0.0"
+
+id = "mecanica_blender"
+version = "1.22.0"
+name = "Mecânica Automática"
+tagline = "Engrenagens, motores, câmbio e correntes que se movem sozinhos"
+maintainer = "kelwSagashi"
+type = "add-on"
+
+website = "https://github.com/kelwSagashi/mecanica"
+
+tags = ["Animation", "Add Mesh", "Physics"]
+
+blender_version_min = "4.2.0"
+
+license = [
+  "SPDX:GPL-3.0-or-later",
+]
+copyright = [
+  "2026 kelwSagashi",
+]
+
+[permissions]
+files = "Salvar e carregar presets e a biblioteca de peças"
+
+[build]
+paths_exclude_pattern = [
+  "__pycache__/",
+  "*.pyc",
+  "/.git/",
+  "/*.zip",
+]

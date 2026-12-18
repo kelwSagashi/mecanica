@@ -1,0 +1,24 @@
+name: Validar extensão
+
+# Confere o blender_manifest.toml e se o pacote de extensão é gerado sem erros.
+on:
+  pull_request:
+    paths: [src/mecanica_blender/**]
+  push:
+    branches-ignore: [main]
+    paths: [src/mecanica_blender/**]
+  workflow_dispatch:
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup-blender
+      - name: Validar manifesto
+        run: blender --command extension validate src/mecanica_blender
+      - name: Gerar pacote
+        run: |
+          mkdir -p dist
+          blender --command extension build --source-dir src/mecanica_blender --output-dir dist
+          ls -l dist
