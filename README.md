@@ -1,3 +1,5 @@
+<img src="docs/icon/icon.png" alt="Ícone do Mecânica Automática" width="96" align="right">
+
 # Mecânica Automática — addon para Blender 3.4+
 
 Automatiza o movimento de peças mecânicas: engrenagens, eixos (que giram ou fixos), coroas internas,
