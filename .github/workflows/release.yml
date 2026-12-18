@@ -1,0 +1,67 @@
+name: Release
+
+# Publica uma nova versão do addon:
+#  - manual (Actions > Release > Run workflow): escolha patch, minor ou major para subir a versão,
+#    ou "atual" para publicar a versão que já está em bl_info;
+#  - automático: quando um push na main muda a versão em src/mecanica_blender/__init__.py.
+# Em ambos os casos: atualiza o CHANGELOG.md, cria a tag vX.Y.Z e a Release com o mecanica_blender.zip.
+
+on:
+  workflow_dispatch:
+    inputs:
+      bump:
+        description: "Tipo de versão"
+        type: choice
+        options: [patch, minor, major, atual]
+        default: patch
+  push:
+    branches: [main]
+    paths: [src/mecanica_blender/__init__.py]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Preparar versão, changelog e zip
+        id: prep
+        run: python .github/scripts/release.py "${{ github.event_name == 'workflow_dispatch' && inputs.bump || 'atual' }}"
+
+      - name: Commit da versão e tag
+        if: steps.prep.outputs.skip == 'false'
+        env:
+          TAG: ${{ steps.prep.outputs.tag }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add CHANGELOG.md src/mecanica_blender/__init__.py
+          if ! git diff --cached --quiet; then
+            git commit -m "chore(release): $TAG [skip ci]"
+            git push origin HEAD:main
+          fi
+          git tag -a "$TAG" -m "$TAG"
+          git push origin "$TAG"
+
+      - name: Criar Release
+        if: steps.prep.outputs.skip == 'false'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.prep.outputs.tag }}
+        run: |
+          gh release create "$TAG" dist/mecanica_blender.zip \
+            --title "Mecânica Automática $TAG" \
+            --notes-file dist/notes.md

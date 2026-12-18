@@ -21,7 +21,8 @@ Clique na prévia para abrir o vídeo completo.
 ## Instalação
 
 1. Blender > *Edit > Preferences > Add-ons > Install...*
-2. Escolha o arquivo **`mecanica_blender.zip`** (não descompacte).
+2. Escolha o arquivo **`mecanica_blender.zip`** (não descompacte). Baixe a versão mais recente em
+   [Releases](https://github.com/kelwSagashi/mecanica/releases/latest).
 3. Marque **"Animation: Mecânica Automática"**.
 4. Na Vista 3D, aperte **N** e abra a aba **Mecânica**.
 
@@ -396,3 +397,13 @@ o cubo fica parado onde estava; ao acoplar de novo ele volta a seguir a campana 
 
 Mudar a **rotação (RPM)** só muda a velocidade do virabrequim. Mudar cilindros, curso etc. refaz o motor e
 **refaz também as conexões e os filhos** que você tinha ligado às peças do motor.
+
+## Contribuindo
+
+Veja o [CONTRIBUTING.md](CONTRIBUTING.md). As mudanças de cada versão ficam no [CHANGELOG.md](CHANGELOG.md).
+
+## Licença
+
+O código do addon é distribuído sob a [licença MIT](LICENSE). O gerador de dentes em
+`src/mecanica_blender/pygears/` vem do FreeCAD gears e continua sob a LGPL v2 ou posterior; a pasta
+`PrecisionGears/` (GPL v3) é só referência e não entra no addon publicado.
