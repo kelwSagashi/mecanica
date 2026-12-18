@@ -18,7 +18,7 @@ on:
         default: patch
   push:
     branches: [main]
-    paths: [src/mecanica_blender/__init__.py, src/mecanica_blender/blender_manifest.toml]
+    paths: [src/mecanica_blender/__init__.py]
 
 permissions:
   contents: write
