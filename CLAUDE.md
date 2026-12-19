@@ -4,7 +4,7 @@ Addon de Blender (textos em **inglês** no código, com tradução para portugu�
 rolamentos, correntes/correias, embreagem, câmbio (trambulador, garfos, eixo de câmbio, garra, alavanca
 limitadora), rodas/pneus e comando de válvulas. Um solver cinemático move tudo ao vivo pela timeline.
 
-Versão atual: **1.22.0** (`__init__.py` → `bl_info["version"]`).
+Versão atual: **1.23.0** (`__init__.py` → `bl_info["version"]`).
 
 ## Regras do usuário (obrigatórias)
 - **Responder sempre em português.**
