@@ -8,9 +8,10 @@ from mathutils import Matrix, Vector
 
 from . import generate, shift, solver
 from .operators import new_link
+from .i18n import tr
 
-NAMES = {'BALANCER': "Balanceiro", 'DRUM': "Trambulador", 'FORK': "Garfo_seletor", 'SHIFT_SHAFT': "Eixo_cambio",
-         'SHIFT_CLAW': "Garra_selecao", 'STOPPER': "Alavanca_limitadora"}
+NAMES = {'BALANCER': "Balancer Shaft", 'DRUM': "Shift Drum", 'FORK': "Shift_fork", 'SHIFT_SHAFT': "Shift_shaft",
+         'SHIFT_CLAW': "Shift_claw", 'STOPPER': "Detent_lever"}
 ROLES = {'BALANCER': 'ROTOR', 'DRUM': 'ROTOR', 'FORK': 'SLIDER', 'SHIFT_SHAFT': 'ROTOR', 'SHIFT_CLAW': 'ROTOR',
          'STOPPER': 'ROTOR'}
 
@@ -37,7 +38,7 @@ def make_part(context, kind, values=None, matrix=None, name=None, coll=None):
                     (0.025, (0, 0, 0, 0, -0.005, 0.005)))
             for i, (z, offs) in enumerate(demo):
                 t = m.drum_tracks.add()
-                t.name = "Garfo %d" % (i + 1)
+                t.name = "Fork %d" % (i + 1)
                 t.z = z
                 t.angle = math.radians(-60.0 * i)
                 for k, v in enumerate(offs):
@@ -69,16 +70,16 @@ class _AddBase:
 
 
 class MECH_OT_add_balancer(_AddBase, bpy.types.Operator):
-    """Eixo balanceiro: contrapeso excêntrico que gira para cancelar a vibração do motor"""
+    """Balancer shaft: eccentric counterweight that rotates to cancel the engine vibration"""
     bl_idname = "mech.add_balancer"
-    bl_label = "Balanceiro"
+    bl_label = "Balancer Shaft"
     kind = 'BALANCER'
 
 
 class MECH_OT_add_drum(_AddBase, bpy.types.Operator):
-    """Trambulador: tambor com canaletas que movem os garfos seletores conforme a marcha"""
+    """Shift drum: drum with grooves that move the shift forks according to the gear"""
     bl_idname = "mech.add_drum"
-    bl_label = "Trambulador"
+    bl_label = "Shift Drum"
     kind = 'DRUM'
 
 
@@ -219,14 +220,14 @@ def make_claw(context, shaft, drum=None):
     sm.ss_ctab_h = max(z0 + t / 2.0 + lift + wr * 1.5, 0.0015)
     generate.regenerate(shaft)
     l = new_link(context.scene, 'ATTACH', shaft, claw)
-    l.name = "%s preso em %s" % (claw.name, shaft.name)
+    l.name = "%s attached to %s" % (claw.name, shaft.name)
     return claw
 
 
 class MECH_OT_refresh_custom_mesh(bpy.types.Operator):
-    """Refaz a peça com a malha própria atual (use depois de editar a sua malha)"""
+    """Rebuilds the part with the current custom mesh (use it after editing your mesh)"""
     bl_idname = "mech.refresh_custom_mesh"
-    bl_label = "Atualizar com a malha própria"
+    bl_label = "Update from Custom Mesh"
     bl_options = {'REGISTER', 'UNDO'}
 
     def execute(self, context):
@@ -239,15 +240,13 @@ class MECH_OT_refresh_custom_mesh(bpy.types.Operator):
 
 
 class MECH_OT_add_shift_shaft(bpy.types.Operator):
-    """Eixo de troca de marcha (moto): ponta estriada do pedal, braço, garra de seleção (peça), janela do
-    batente e mola de retorno. Com o trambulador selecionado, fica na ponta dos pinos/estrela e já ligado
-    (o trambulador mexe o pedal e, escolhendo 'Pedal' no trambulador, o pedal troca as marchas)"""
+    """Gear shift shaft (motorcycle): splined pedal end, arm, shift claw (part), stop window and return spring. With the shift drum selected, it is placed at the end of the pins/star and already linked (the drum moves the pedal and, if you choose 'Pedal' on the drum, the pedal changes gears)"""
     bl_idname = "mech.add_shift_shaft"
-    bl_label = "Eixo de câmbio (pedal)"
+    bl_label = "Shift Shaft (pedal)"
     bl_options = {'REGISTER', 'UNDO'}
 
-    claw: bpy.props.BoolProperty(name="Garra de seleção como peça", default=True)
-    stopper: bpy.props.BoolProperty(name="Alavanca limitadora com mola", default=True)
+    claw: bpy.props.BoolProperty(name="Shift Claw as a Separate Part", default=True)
+    stopper: bpy.props.BoolProperty(name="Detent Lever with Spring", default=True)
 
     def execute(self, context):
         drum = _drum_of(context)
@@ -351,7 +350,7 @@ def make_stopper(context, drum):
     Ms = Matrix.Translation(base) @ Matrix((xax, yax, zax)).transposed().to_4x4()
     from .operators_vehicle import _make
     sp = _make(context, 'SPRING', dict(sp_r=W * 0.22, sp_wire=max(W * 0.06, 0.0004), sp_turns=12.0, sp_dead=0.0,
-                                      sp_hooks=True, sp_free=slen), Ms, "Mola_limitador")
+                                      sp_hooks=True, sp_free=slen), Ms, "Detent_spring")
     sp.mech.role = 'NONE'
     sp.mech.sp_target = st
     sp.mech.sp_target_x = tab_l.x
@@ -365,10 +364,9 @@ def make_stopper(context, drum):
 
 
 class MECH_OT_add_stopper(bpy.types.Operator):
-    """Alavanca limitadora (deslizador da estrela) com mola: selecione o trambulador e clique. Liga a
-    estrela do trambulador se ela estiver desligada"""
+    """Detent lever (star follower) with spring: select the shift drum and click. Enables the drum star if it is off"""
     bl_idname = "mech.add_stopper"
-    bl_label = "Alavanca limitadora"
+    bl_label = "Detent Lever"
     bl_options = {'REGISTER', 'UNDO'}
 
     @classmethod
@@ -386,9 +384,9 @@ class MECH_OT_add_stopper(bpy.types.Operator):
 
 
 class MECH_OT_add_shift_claw(bpy.types.Operator):
-    """Garra de seleção (catraca) presa no braço do eixo de câmbio selecionado"""
+    """Shift claw (ratchet) attached to the arm of the selected shift shaft"""
     bl_idname = "mech.add_shift_claw"
-    bl_label = "Garra de seleção"
+    bl_label = "Shift Claw"
     bl_options = {'REGISTER', 'UNDO'}
 
     @classmethod
@@ -412,9 +410,9 @@ class MECH_OT_add_shift_claw(bpy.types.Operator):
 
 
 class MECH_OT_add_fork(_AddBase, bpy.types.Operator):
-    """Garfo seletor: corre numa haste e empurra a engrenagem deslizante"""
+    """Shift fork: runs on a rod and pushes the sliding gear"""
     bl_idname = "mech.add_fork"
-    bl_label = "Garfo seletor"
+    bl_label = "Shift Fork"
     kind = 'FORK'
 
 
@@ -438,9 +436,9 @@ def _drum(context):
 
 
 class MECH_OT_drum_track_add(bpy.types.Operator):
-    """Nova canaleta no trambulador"""
+    """New groove on the shift drum"""
     bl_idname = "mech.drum_track_add"
-    bl_label = "Adicionar canaleta"
+    bl_label = "Add Groove"
     bl_options = {'REGISTER', 'UNDO'}
 
     @classmethod
@@ -451,7 +449,7 @@ class MECH_OT_drum_track_add(bpy.types.Operator):
         o = _drum(context)
         m = o.mech
         t = m.drum_tracks.add()
-        t.name = "Garfo %d" % len(m.drum_tracks)
+        t.name = "Fork %d" % len(m.drum_tracks)
         zs = [x.z for x in m.drum_tracks][:-1]
         t.z = (max(zs) + m.dr_groove_w * 3) if zs else 0.0
         m.drum_active = len(m.drum_tracks) - 1
@@ -461,9 +459,9 @@ class MECH_OT_drum_track_add(bpy.types.Operator):
 
 
 class MECH_OT_drum_track_remove(bpy.types.Operator):
-    """Remove a canaleta escolhida"""
+    """Removes the chosen groove"""
     bl_idname = "mech.drum_track_remove"
-    bl_label = "Remover canaleta"
+    bl_label = "Remove Groove"
     bl_options = {'REGISTER', 'UNDO'}
 
     @classmethod
@@ -483,9 +481,9 @@ class MECH_OT_drum_track_remove(bpy.types.Operator):
 
 
 class MECH_OT_drum_goto(bpy.types.Operator):
-    """Põe o trambulador nesta posição (com 'Gravar automático' ligado, grava o keyframe)"""
+    """Puts the shift drum at this position (with 'Auto Keying' on, it inserts the keyframe)"""
     bl_idname = "mech.drum_goto"
-    bl_label = "Ir para a posição"
+    bl_label = "Go to Position"
     bl_options = {'REGISTER', 'UNDO'}
     position: IntProperty(default=0, min=0)
 
@@ -600,15 +598,12 @@ def _gear_root_radius(obj):
 
 
 class MECH_OT_shift_setup(bpy.types.Operator):
-    """Cria um garfo seletor para cada engrenagem deslizante selecionada, uma canaleta no
-    trambulador (objeto ativo) para cada garfo, e as conexões Trambulador → garfo → engrenagem.
-    Depois é só preencher, no trambulador, quanto cada garfo anda em cada marcha"""
+    """Creates a shift fork for each selected sliding gear, a groove on the shift drum (active object) for each fork, and the Shift Drum → Fork → Gear connections. Then just fill in, on the drum, how far each fork travels in each gear"""
     bl_idname = "mech.shift_setup"
-    bl_label = "Montar seleção de marchas"
+    bl_label = "Set Up Gear Shifting"
     bl_options = {'REGISTER', 'UNDO'}
-    make_groove: BoolProperty(name="Criar canal do garfo", default=True,
-                              description="Abre o canal do garfo no meio dos dentes das engrenagens que ainda "
-                                          "não têm um")
+    make_groove: BoolProperty(name="Create Fork Groove", default=True,
+                              description="Cuts the fork groove in the middle of the teeth of the gears that do not have one yet")
 
     @classmethod
     def poll(cls, context):
@@ -619,7 +614,7 @@ class MECH_OT_shift_setup(bpy.types.Operator):
         drum = _drum(context)
         gears = [o for o in context.selected_objects if o != drum and solver.dof_kind(o) == 'ROT']
         if not gears:
-            self.report({'ERROR'}, "Selecione as engrenagens deslizantes e, por último, o trambulador")
+            self.report({'ERROR'}, tr("Select the sliding gears and, last, the shift drum"))
             return {'CANCELLED'}
         was_on = scene.mech.enabled
         scene.mech.enabled = False
@@ -640,15 +635,15 @@ class MECH_OT_shift_setup(bpy.types.Operator):
             G = GW.translation.copy()
             ag = (GW.to_3x3().normalized() @ solver.AXIS_VEC[g.mech.axis]).normalized()
             if abs(ag.dot(A)) < 0.95:
-                warn.append("%s: eixo não é paralelo ao do trambulador" % g.name)
+                warn.append(tr("%s: axis is not parallel to the drum axis") % g.name)
                 continue
             if g.parent is not None and g.parent.animation_data and g.parent.animation_data.drivers:
-                warn.append("%s: o pai (%s) tem drivers de posição; desligue-os para o garfo comandar"
+                warn.append(tr("%s: the parent (%s) has location drivers; disable them so the fork can drive it")
                             % (g.name, g.parent.name))
             v = (G - D) - A * (G - D).dot(A)
             dist = v.length
             if dist < 1e-6:
-                warn.append("%s: está no mesmo eixo do trambulador" % g.name)
+                warn.append(tr("%s: is on the same axis as the drum") % g.name)
                 continue
             u = v / dist
             gsc = (GW.to_scale().x + GW.to_scale().y + GW.to_scale().z) / 3.0 or 1.0
@@ -677,8 +672,7 @@ class MECH_OT_shift_setup(bpy.types.Operator):
             s_rod = dist - fk_dist
             pin_len = s_rod - hub_r - (Rd - dm.dr_groove_d * sc * 0.6)
             if pin_len < 0.002:
-                warn.append("%s: perto demais do trambulador para caber um garfo (afaste o trambulador uns "
-                            "%.0f mm)" % (g.name, (0.002 - pin_len) * 1000 + 1))
+                warn.append(tr("%s: too close to the drum for a fork to fit (move the drum about %.0f mm away)") % (g.name, (0.002 - pin_len) * 1000 + 1))
                 continue
             # abertura da garra virada para a engrenagem que engrena com esta
             yl = A.cross(u)
@@ -689,7 +683,7 @@ class MECH_OT_shift_setup(bpy.types.Operator):
                 fk_rod_r=hub_r * 0.55, fk_hub_r=hub_r, fk_hub_len=max(claw_t * 3.0, hub_r * 2.4), fk_dist=fk_dist,
                 fk_r_in=r_in, fk_r_out=r_out, fk_t=claw_t, fk_open=math.radians(150), fk_open_dir=open_dir,
                 fk_arm_w=hub_r * 1.1, fk_arm_t=claw_t, fk_pin_r=hub_r * 0.3, fk_pin_len=pin_len,
-                fk_pin_angle=math.pi, fk_origin='ROD'), M, name="Garfo_" + g.name)
+                fk_pin_angle=math.pi, fk_origin='ROD'), M, name="Fork_" + g.name)
             od = _claw_open_dir(fork, g)
             if abs(od) > 1e-9:
                 fork.mech.fk_open_dir = od
@@ -701,7 +695,7 @@ class MECH_OT_shift_setup(bpy.types.Operator):
             t.angle = math.atan2(loc_u.y, loc_u.x)
             k = len(dm.drum_tracks) - 1
             l1 = new_link(scene, 'SHIFT_DRUM', drum, fork)
-            l1.name = "Trambulador → %s" % fork.name
+            l1.name = "Drum → %s" % fork.name
             l1.drum_track = k
             l2 = new_link(scene, 'FORK_SLIDE', fork, g)
             l2.name = "%s → %s" % (fork.name, g.name)
@@ -739,8 +733,7 @@ class MECH_OT_shift_setup(bpy.types.Operator):
         scene.mech.enabled = was_on
         solver.invalidate()
         if made:
-            self.report({'INFO'}, "%d garfo(s) criado(s). Preencha no trambulador quanto cada garfo anda "
-                                  "em cada marcha" % made)
+            self.report({'INFO'}, tr("%d fork(s) created. Fill in, on the drum, how far each fork travels in each gear") % made)
         for w in warn:
             self.report({'WARNING'}, w)
         return {'FINISHED'} if made else {'CANCELLED'}
@@ -789,7 +782,7 @@ def _common_rod(context, scene, drum, entries, L_target=None, avoid=(), th_fixed
                 nl = max(min(l, new), fm.fk_arm_t * it['fsc'] * 2.0, fm.fk_t * it['fsc'])
                 if nl < l:
                     fm.fk_hub_len = nl / it['fsc']
-                    info.append("%s: cubo encurtado para %.1f mm (não cabia ao lado do vizinho)"
+                    info.append(tr("%s: hub shortened to %.1f mm (it did not fit beside its neighbor)")
                                 % (it['f'].name, nl * 1000))
     # engrenagens que podem bater nos cubos
     gears = []
@@ -843,8 +836,7 @@ def _common_rod(context, scene, drum, entries, L_target=None, avoid=(), th_fixed
         (short, _arms), th, x, y = best
     if short > 0:
         who = [n for gx, gy, need, n in gears if need - math.hypot(x - gx, y - gy) > 0]
-        warn.append("Não há lugar para a haste sem o cubo encostar em %s (faltam %.1f mm). Afaste o "
-                    "trambulador das engrenagens uns %.0f mm" % (", ".join(who), short * 1000, short * 1000 + 1))
+        warn.append(tr("There is no room for the rod without the hub touching %s (%.1f mm short). Move the drum about %.0f mm away from the gears") % (", ".join(who), short * 1000, short * 1000 + 1))
     Rp = D + e1 * x + e2 * y
     for it in items:
         f, fsc, fm = it['f'], it['fsc'], it['f'].mech
@@ -858,10 +850,10 @@ def _common_rod(context, scene, drum, entries, L_target=None, avoid=(), th_fixed
         fm.fk_pin_len = max((L_target - it['hub'] - reach) / fsc, 1e-4)
         context.view_layer.update()
         solver.capture_rest(f)
-        info.append("%s: braço %.1f mm" % (f.name, arm * 1000))
-    info.insert(0, "Haste de %s em X %.4f  Y %.4f  Z %.4f" % (", ".join(it['f'].name for it in items),
+        info.append(tr("%s: arm %.1f mm") % (f.name, arm * 1000))
+    info.insert(0, tr("Rod of %s at X %.4f  Y %.4f  Z %.4f") % (", ".join(it['f'].name for it in items),
                                                               Rp.x, Rp.y, Rp.z))
-    return warn, info, (Rp, hub_max, "a haste de " + items[0]['f'].name)
+    return warn, info, (Rp, hub_max, tr("the rod of ") + items[0]['f'].name)
 
 
 def _group_by_shaft(entries, A):
@@ -913,13 +905,12 @@ def _place_rods(context, scene, drum, entries, pin_gap=0.001, spacing=0.0):
                 if best is None or key < best[0]:
                     best = (key, th0, th1)
         if best[0][0] > 0:
-            warn.append("Com as hastes a %.1f mm uma da outra, um cubo encosta nos dentes (faltam %.1f mm); "
-                        "afaste o trambulador das engrenagens" % (s * 1000, best[0][0] * 1000))
+            warn.append(tr("With the rods %.1f mm apart, a hub touches the teeth (%.1f mm short); move the drum away from the gears") % (s * 1000, best[0][0] * 1000))
         for grp, th in ((groups[0], best[1]), (groups[1], best[2])):
             w, i, _rod = _common_rod(context, scene, drum, grp, L_target=L, th_fixed=th)
             warn += w
             info += i
-        info.append("Hastes a %.1f mm uma da outra" % (s * 1000))
+        info.append(tr("Rods %.1f mm apart") % (s * 1000))
         return warn, info
     avoid = []
     groups.sort(key=lambda grp: -len(grp))
@@ -961,45 +952,30 @@ def _gear_for_fork(fork, scene):
 
 
 class MECH_OT_shift_link_forks(bpy.types.Operator):
-    """Liga garfos que você já encaixou nas engrenagens ao trambulador (objeto ativo): ajusta o braço de
-    cada garfo até o pino alcançar o tambor (ou move o tambor, ou estica os pinos), cria uma canaleta
-    para cada garfo, descobre a engrenagem que cada garfo empurra e cria as conexões Trambulador →
-    garfo → engrenagem. Depois é só preencher, no trambulador, quanto cada um anda em cada marcha"""
+    """Links forks that you have already fitted to the gears to the shift drum (active object): adjusts the arm of each fork until the pin reaches the drum (or moves the drum, or stretches the pins), creates a groove for each fork, finds the gear that each fork pushes and creates the Shift Drum → Fork → Gear connections. Then just fill in, on the drum, how far each one travels in each gear"""
     bl_idname = "mech.shift_link_forks"
-    bl_label = "Ligar garfos ao trambulador"
+    bl_label = "Link Forks to the Drum"
     bl_options = {'REGISTER', 'UNDO'}
-    mode: EnumProperty(name="Como alcançar o trambulador", items=[
-        ('ROD', "Uma haste por eixo (como na moto)", "Os garfos das engrenagens do mesmo eixo ficam na mesma "
-                                                     "haste, um atrás do outro (ex.: uma haste para o eixo "
-                                                     "principal e outra para o secundário). Cada haste fica ao "
-                                                     "lado do trambulador sem bater nos dentes; pinos iguais"),
-        ('ARM', "Ajustar o braço dos garfos", "O trambulador fica parado. Cada garfo vai para a linha entre a "
-                                              "engrenagem e o tambor, com a garra no mesmo canal; o braço fica "
-                                              "do comprimento necessário e o pino mantém o tamanho"),
-        ('DRUM', "Mover o trambulador", "Os garfos ficam parados; o tambor vai até os pinos (mantém o tamanho "
-                                        "dos pinos)"),
-        ('PIN', "Esticar os pinos", "Garfos e trambulador ficam parados; o pino de cada garfo cresce ou "
-                                    "diminui até a canaleta"),
+    mode: EnumProperty(name="How to Reach the Drum", items=[
+        ('ROD', "One Rod per Shaft (as in motorcycles)", "The forks of the gears on the same shaft share the same rod, one behind the other (e.g. one rod for the main shaft and another for the countershaft). Each rod sits beside the drum without hitting the teeth; equal pins"),
+        ('ARM', "Adjust the Fork Arms", "The drum stays still. Each fork goes to the line between the gear and the drum, with the claw in the same groove; the arm gets the required length and the pin keeps its size"),
+        ('DRUM', "Move the Drum", "The forks stay still; the drum goes to the pins (keeps the pin size)"),
+        ('PIN', "Stretch the Pins", "Forks and drum stay still; the pin of each fork grows or shrinks to reach the groove"),
     ], default='ROD')
-    pin_gap: FloatProperty(name="Folga cubo–tambor", default=0.001, min=0.0, max=0.02, subtype='DISTANCE',
+    pin_gap: FloatProperty(name="Hub–Drum Gap", default=0.001, min=0.0, max=0.02, subtype='DISTANCE',
                            unit='LENGTH', precision=4,
-                           description="Haste única: espaço entre o cubo do garfo e o tambor. O pino só atravessa "
-                                       "essa folga e entra na canaleta (pino curto)")
-    rod_spacing: FloatProperty(name="Distância entre as hastes", default=0.0, min=0.0, max=0.3,
+                           description="Single rod: space between the fork hub and the drum. The pin only crosses this gap and enters the groove (short pin)")
+    rod_spacing: FloatProperty(name="Distance Between Rods", default=0.0, min=0.0, max=0.3,
                                subtype='DISTANCE', unit='LENGTH', precision=4,
-                               description="Distância entre a haste do eixo principal e a do secundário. "
-                                           "0 = o diâmetro do trambulador (como nas motos)")
-    fit_length: BoolProperty(name="Ajustar o comprimento do tambor", default=False,
-                             description="Tambor só do tamanho das canaletas, centrado nelas")
-    open_to_partner: BoolProperty(name="Abertura do lado oposto à haste", default=True,
-                                  description="Garra abraçando a engrenagem pelo lado da haste, como nos garfos "
-                                              "de verdade (só gira se os dentes da engrenagem parceira baterem)")
-    claw_origin: BoolProperty(name="Origem no centro da garra", default=True,
-                              description="Muda a origem dos garfos para o centro da garra (o garfo não sai do "
-                                          "lugar). Fica mais fácil de posicionar no canal da engrenagem")
-    drop_unused: BoolProperty(name="Remover canaletas sem garfo", default=True,
-                              description="Apaga as canaletas do trambulador que nenhum garfo usa "
-                                          "(como as 3 de exemplo de um trambulador novo)")
+                               description="Distance between the main shaft rod and the countershaft rod. 0 = the drum diameter (as in motorcycles)")
+    fit_length: BoolProperty(name="Adjust the Drum Length", default=False,
+                             description="Drum only as long as the grooves, centered on them")
+    open_to_partner: BoolProperty(name="Opening Opposite to the Rod", default=True,
+                                  description="Claw hugging the gear from the rod side, as in real forks (only turns if the teeth of the mating gear collide)")
+    claw_origin: BoolProperty(name="Origin at the Claw Center", default=True,
+                              description="Moves the fork origins to the claw center (the fork itself does not move). Makes it easier to place in the gear groove")
+    drop_unused: BoolProperty(name="Remove Grooves Without a Fork", default=True,
+                              description="Deletes the drum grooves that no fork uses (such as the 3 sample ones of a new drum)")
 
     @classmethod
     def poll(cls, context):
@@ -1026,7 +1002,7 @@ class MECH_OT_shift_link_forks(bpy.types.Operator):
         for f in forks:
             Af = (f.matrix_world.to_3x3().normalized() @ Vector((0, 0, 1))).normalized()
             if abs(Af.dot(A)) < 0.95:
-                warn.append("%s: a haste do garfo não é paralela ao trambulador" % f.name)
+                warn.append(tr("%s: the fork rod is not parallel to the drum") % f.name)
                 continue
             fsc = (f.matrix_world.to_scale().x + f.matrix_world.to_scale().y) / 2.0 or 1.0
             hub = max(f.mech.fk_hub_r, f.mech.fk_rod_r * 1.05) * fsc
@@ -1081,7 +1057,7 @@ class MECH_OT_shift_link_forks(bpy.types.Operator):
             moved = e1 * x + e2 * y
             D = D + moved
             if moved.length > 1e-6:
-                info.append("Trambulador movido %.1f mm" % (moved.length * 1000))
+                info.append(tr("Drum moved %.1f mm") % (moved.length * 1000))
         if (D - DW.translation).length > 1e-9:
             M = drum.matrix_world.copy()
             M.translation = D
@@ -1096,7 +1072,7 @@ class MECH_OT_shift_link_forks(bpy.types.Operator):
             for f, hub, fsc in ok_forks:
                 g = _gear_for_fork(f, scene)
                 if g is None:
-                    warn.append("%s: não achei a engrenagem (a garra precisa estar no canal do garfo)" % f.name)
+                    warn.append(tr("%s: gear not found (the claw must be in the fork groove)") % f.name)
                     continue
                 ent.append((f, hub, fsc, g))
             w2, i2 = _place_rods(context, scene, drum, ent, self.pin_gap, self.rod_spacing)
@@ -1109,7 +1085,7 @@ class MECH_OT_shift_link_forks(bpy.types.Operator):
             g = _gear_for_fork(f, scene)
             if self.mode == 'ARM':
                 if g is None:
-                    warn.append("%s: não achei a engrenagem (a garra precisa estar no canal do garfo)" % f.name)
+                    warn.append(tr("%s: gear not found (the claw must be in the fork groove)") % f.name)
                     continue
                 FW = f.matrix_world
                 F = _hub_w(f)
@@ -1126,8 +1102,7 @@ class MECH_OT_shift_link_forks(bpy.types.Operator):
                 need = (max(fm.fk_r_out * fsc, tip) + hub + 0.001) / fsc
                 if new_dist < need:
                     short.append((f, (need - new_dist) * fsc, gv / gd))
-                    warn.append("%s: o braço ficaria com %.1f mm e o cubo bateria nos dentes (precisa de pelo menos "
-                                "%.1f mm)" % (f.name, new_dist * fsc * 1000, need * fsc * 1000))
+                    warn.append(tr("%s: the arm would be %.1f mm long and the hub would hit the teeth (it needs at least %.1f mm)") % (f.name, new_dist * fsc * 1000, need * fsc * 1000))
                     continue
                 u = gv / gd
                 Zf = (FW.to_3x3().normalized() @ Vector((0, 0, 1))).normalized()
@@ -1137,32 +1112,32 @@ class MECH_OT_shift_link_forks(bpy.types.Operator):
                 _place_fork(f, H, u, Zf, new_dist)
                 context.view_layer.update()
                 solver.capture_rest(f)
-                info.append("%s: braço %.1f mm" % (f.name, new_dist * fsc * 1000))
+                info.append(tr("%s: arm %.1f mm") % (f.name, new_dist * fsc * 1000))
             FW = f.matrix_world
             F = _hub_w(f)
             v = (D - F) - A * (D - F).dot(A)            # do eixo da haste até o eixo do tambor
             dist = v.length
             if dist < Rd + hub + 0.0005:
-                warn.append("%s: o cubo do garfo bate no tambor (faltam %.1f mm)" % (f.name, (Rd + hub + 0.0005 - dist) * 1000))
+                warn.append(tr("%s: the fork hub hits the drum (%.1f mm short)") % (f.name, (Rd + hub + 0.0005 - dist) * 1000))
                 continue
             vl = FW.to_3x3().normalized().inverted() @ v
             fm.fk_pin_angle = math.atan2(vl.y, vl.x)
             if keep_pin:
                 tip = dist - hub - fm.fk_pin_len * fsc
                 if not (Rd - dm.dr_groove_d * sc < tip < Rd):
-                    warn.append("%s: com %.1f mm o pino não cai na canaleta (precisaria de %.1f mm)"
+                    warn.append(tr("%s: with %.1f mm the pin does not reach the groove (it would need %.1f mm)")
                                 % (f.name, fm.fk_pin_len * fsc * 1000, (dist - hub - reach) * 1000))
             else:
                 fm.fk_pin_len = (dist - hub - reach) / fsc
             if g is None:
-                warn.append("%s: não achei a engrenagem (a garra precisa estar no canal do garfo)" % f.name)
+                warn.append(tr("%s: gear not found (the claw must be in the fork groove)") % f.name)
             elif self.open_to_partner:
                 fm.fk_open_dir = _claw_open_dir(f, g)
             name = g.name if g is not None else f.name
             t = None
-            for tr in dm.drum_tracks:
-                if tr.name == name:
-                    t = tr
+            for trk in dm.drum_tracks:
+                if trk.name == name:
+                    t = trk
             if t is None:
                 t = dm.drum_tracks.add()
                 t.name = name
@@ -1174,14 +1149,14 @@ class MECH_OT_shift_link_forks(bpy.types.Operator):
                 if l.link_type == 'SHIFT_DRUM' and l.target == f:
                     scene.mech.links.remove(list(scene.mech.links).index(l))
             l1 = new_link(scene, 'SHIFT_DRUM', drum, f)
-            l1.name = "Trambulador → %s" % f.name
+            l1.name = "Drum → %s" % f.name
             l1.drum_track = k
             if g is not None and not any(l.link_type == 'FORK_SLIDE' and l.source == f and l.target == g
                                          for l in scene.mech.links):
                 l2 = new_link(scene, 'FORK_SLIDE', f, g)
                 l2.name = "%s → %s" % (f.name, g.name)
                 if g.parent is not None and g.parent.animation_data and g.parent.animation_data.drivers:
-                    warn.append("%s: o pai (%s) tem drivers de posição; desligue-os" % (g.name, g.parent.name))
+                    warn.append(tr("%s: the parent (%s) has location drivers; disable them") % (g.name, g.parent.name))
             done += 1
         if done and self.drop_unused:
             links = [l for l in scene.mech.links if l.link_type == 'SHIFT_DRUM' and l.source == drum]
@@ -1216,15 +1191,13 @@ class MECH_OT_shift_link_forks(bpy.types.Operator):
                 dirv.normalize()
                 need_move = max(d / max(-u.dot(dirv), 0.2) for _f, d, u in short)
                 P = drum.matrix_world.translation + dirv * need_move
-                warn.append("Para ajustar só o braço, afaste o trambulador %.1f mm, para X %.4f  Y %.4f  Z %.4f "
-                            "(ou use 'Mover o trambulador')" % (need_move * 1000, P.x, P.y, P.z))
+                warn.append(tr("To adjust only the arm, move the drum %.1f mm away, to X %.4f  Y %.4f  Z %.4f (or use 'Move the Drum')") % (need_move * 1000, P.x, P.y, P.z))
         scene.mech.enabled = was_on
         solver.invalidate()
         for w in warn:
             self.report({'WARNING'}, w)
         if done:
-            self.report({'INFO'}, "%d garfo(s) ligado(s). %sPreencha no trambulador quanto cada um anda em "
-                                  "cada marcha" % (done, "".join(i + ". " for i in info)))
+            self.report({'INFO'}, tr("%d fork(s) linked. %sFill in, on the drum, how far each one travels in each gear") % (done, "".join(i + ". " for i in info)))
         return {'FINISHED'} if done else {'CANCELLED'}
 
 
@@ -1279,13 +1252,13 @@ def _drum_clearance(scene, drum):
             continue
         d = (v - A * ax).length
         if d < tip + R:
-            out.append("O tambor encosta na %s (%.1f mm). Afaste o trambulador ou diminua o raio do tambor"
+            out.append(tr("The drum touches %s (%.1f mm). Move the drum away or reduce its radius")
                        % (o.name, (tip + R - d) * 1000))
     return out
 
 
 class MECH_MT_add_shift(bpy.types.Menu):
-    bl_label = "Motor e câmbio"
+    bl_label = "Engine and Gearbox"
 
     def draw(self, context):
         layout = self.layout

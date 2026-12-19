@@ -13,16 +13,20 @@ import numpy as np
 from mathutils import Vector
 from mathutils.geometry import tessellate_polygon
 
-from .pygears.involute_tooth import InvoluteTooth
+try:
+    from pygears.involute_tooth import InvoluteTooth      # extensão (Blender 4.2+): vem do wheel
+except ImportError:
+    from .pygears.involute_tooth import InvoluteTooth     # zip clássico (Blender 3.x a 4.1): pasta junto
+from .i18n import tr
 
 BORE_ITEMS = [
-    ('NONE', "Sem furo", ""),
-    ('ROUND', "Redondo", "Furo cilíndrico"),
-    ('D_FLAT', "Redondo com plano (D)", "Eixo com face plana, como em motores pequenos"),
-    ('KEYWAY', "Com rasgo de chaveta", "Furo redondo com rasgo retangular"),
-    ('HEX', "Sextavado", "Furo hexagonal"),
-    ('SQUARE', "Quadrado", "Furo quadrado"),
-    ('CROSS', "Cruz", "Furo em cruz (tipo LEGO)"),
+    ('NONE', "No bore", ""),
+    ('ROUND', "Round", "Cylindrical bore"),
+    ('D_FLAT', "Round with flat (D)", "Shaft with a flat face, as in small motors"),
+    ('KEYWAY', "With keyway", "Round bore with a rectangular slot"),
+    ('HEX', "Hexagonal", "Hexagonal bore"),
+    ('SQUARE', "Square", "Square bore"),
+    ('CROSS', "Cross", "Cross-shaped bore (LEGO style)"),
 ]
 
 
@@ -41,7 +45,7 @@ def gear_profile(teeth, module, pressure_deg=20.0, samples=8, clearance=0.25, ba
     segs = tooth.points(num=max(3, samples))
     one = [tuple(map(float, p)) for seg in segs for p in seg]
     if any(math.isnan(c) for p in one for c in p):
-        raise ValueError("Parâmetros de engrenagem impossíveis (tente outro deslocamento ou mais dentes)")
+        raise ValueError(tr("Impossible gear parameters (try another profile shift or more teeth)"))
     pts = []
     tau = 2.0 * math.pi / teeth
     for k in range(teeth):
@@ -428,8 +432,8 @@ def smooth_by_angle(mesh, angle_deg=30.0):
 
 
 SIDE_ITEMS = [
-    ('DOGS', "Garras (dentes laterais)", "Dentes saindo da face, que entram nos entalhes de outra peça"),
-    ('SLOTS', "Entalhes laterais", "Colar na face com entalhes onde as garras de outra peça encaixam"),
+    ('DOGS', "Dogs (side teeth)", "Teeth coming out of the face that fit into the slots of another part"),
+    ('SLOTS', "Side slots", "Collar on the face with slots where the dogs of another part fit"),
 ]
 
 
@@ -523,8 +527,7 @@ def build_gear(mesh, teeth, module, thickness, bore=0.0, pressure_deg=20.0, inte
                     inner = [(x * c - y * s_, x * s_ + y * c) for x, y in inner]
             r_inner_root = max(math.hypot(x, y) for x, y in inner)
             if r_inner_root > rf - 0.3 * module:
-                raise ValueError("Os dentes internos não cabem: diminua os dentes internos ou o módulo interno "
-                                 "(fundo interno %.4g, fundo externo %.4g)" % (r_inner_root, rf))
+                raise ValueError(tr("The internal teeth do not fit: reduce the internal teeth or the internal module (internal root %.4g, external root %.4g)") % (r_inner_root, rf))
             r_lo = r_inner_root
         else:
             hole = bore_loop(bore_type, bore, max(24, teeth), bore_param)
@@ -1292,8 +1295,7 @@ def wheel_bore(o, r_lim, default_hole):
             loop = [(x * c - y * s_, x * s_ + y * c) for x, y in loop]
     r_root = max(math.hypot(x, y) for x, y in loop)
     if r_root > r_lim * 0.97:
-        raise ValueError("Os dentes internos não cabem (fundo %.4g, espaço até %.4g): diminua os dentes internos "
-                         "ou o módulo interno, ou aumente o cubo" % (r_root, r_lim))
+        raise ValueError(tr("The internal teeth do not fit (root %.4g, space up to %.4g): reduce the internal teeth or the internal module, or enlarge the hub") % (r_root, r_lim))
     return loop
 
 

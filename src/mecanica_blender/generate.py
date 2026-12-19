@@ -3,7 +3,6 @@ valores da peça mudam no painel."""
 import math
 
 import bpy
-from bpy.app.handlers import persistent
 
 from . import gears, parts
 
@@ -210,7 +209,7 @@ def regenerate(obj, force=False):
         return True
     except Exception as e:  # parâmetros impossíveis: mantém a malha anterior e mostra o aviso
         obj["mech_gen_error"] = str(e)
-        print("[Mecânica] não foi possível refazer a malha de %s: %s" % (obj.name, e))
+        print("[Mechanics] could not rebuild the mesh of %s: %s" % (obj.name, e))
         return False
     finally:
         _busy.discard(obj.name)
@@ -234,7 +233,8 @@ MESH_REV = 2      # 2: estrias do eixo fechando certo na emenda (antes a última
 
 
 def fix_old_meshes():
-    """Refaz, uma vez, as malhas geradas por versões antigas que tinham defeito (eixo estriado)."""
+    """Refaz, uma vez, as malhas geradas por versões antigas que tinham defeito (eixo estriado).
+    Só roda quando o usuário pede (botão 'Repair Old Meshes'), nunca sozinho ao abrir o arquivo."""
     fixed = []
     for obj in bpy.data.objects:
         try:
@@ -247,21 +247,7 @@ def fix_old_meshes():
                     fixed.append(obj.name)
             obj.data["mech_rev"] = MESH_REV
         except Exception as e:
-            print("[Mecânica] correção de malha de %s: %s" % (obj.name, e))
+            print("[Mechanics] fixing mesh of %s: %s" % (obj.name, e))
     if fixed:
-        print("[Mecânica] malhas corrigidas: %s" % ", ".join(fixed))
+        print("[Mechanics] meshes fixed: %s" % ", ".join(fixed))
     return fixed
-
-
-@persistent
-def _fix_on_load(*args):
-    fix_old_meshes()
-
-
-def register():
-    bpy.app.handlers.load_post.append(_fix_on_load)
-
-
-def unregister():
-    if _fix_on_load in bpy.app.handlers.load_post:
-        bpy.app.handlers.load_post.remove(_fix_on_load)

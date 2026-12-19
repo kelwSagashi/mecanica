@@ -15,6 +15,7 @@ import numpy as np
 from bpy.app.handlers import persistent
 from mathutils import Matrix, Vector, Quaternion, Euler
 from mathutils.bvhtree import BVHTree
+from .i18n import tr
 
 AXIS_VEC = {'X': Vector((1, 0, 0)), 'Y': Vector((0, 1, 0)), 'Z': Vector((0, 0, 1))}
 ZERO_DIR = {'Z': Vector((1, 0, 0)), 'X': Vector((0, 1, 0)), 'Y': Vector((0, 0, 1))}
@@ -783,13 +784,13 @@ def _static_offset(link):
 def _do_kinematic(fe, link, forward):
     s, t = link.source, link.target
     if dof_kind(s) is None or dof_kind(t) is None:
-        _status(fe, link, "Erro: origem e alvo precisam ser peças que giram ou deslizam")
+        _status(fe, link, "Error: source and target must be parts that rotate or slide")
         return
     if link.link_type == 'RACK' and {dof_kind(s), dof_kind(t)} != {'ROT', 'LIN'}:
-        _status(fe, link, "Erro: precisa de uma peça que gira e uma que desliza")
+        _status(fe, link, "Error: needs one rotating part and one sliding part")
         return
     if abs(pitch_radius(t)) < 1e-12 or abs(pitch_radius(s)) < 1e-12:
-        _status(fe, link, "Erro: raio zero")
+        _status(fe, link, "Error: zero radius")
         return
     k, engaged = _kinematic_ratio(fe, link)
     uid = link.uid
@@ -800,9 +801,9 @@ def _do_kinematic(fe, link, forward):
             if t.name not in fe.determined:
                 fe.B[t.name] = basis_for(t, fe.q.get(t.name, 0.0), fe)
                 fe.written.add(t.name)
-            _status(fe, link, "Desacoplada")
+            _status(fe, link, "Disengaged")
         else:
-            _status(fe, link, "Desengatado (sem contato)")
+            _status(fe, link, "Out of mesh (no contact)")
         return
     if _checks(link):
         off = fe.st.offsets.get(uid, "new")
@@ -821,10 +822,10 @@ def _do_kinematic(fe, link, forward):
         fe.set_q(s, (fe.q.get(t.name, 0.0) - off) / k)
     mm = module_mismatch(fe, link)
     if mm:
-        _status(fe, link, "Aviso: módulos diferentes (%.2f × %.2f mm): os dentes não encaixam"
+        _status(fe, link, tr("Warning: different modules (%.2f × %.2f mm): the teeth do not mesh")
                 % (mm[0] * 1000.0, mm[1] * 1000.0))
         return
-    _status(fe, link, "Engrenado" if _checks(link) else "OK")
+    _status(fe, link, "Meshed" if _checks(link) else "OK")
 
 
 # ---- biela-manivela ---------------------------------------------------------
@@ -832,7 +833,7 @@ def _do_kinematic(fe, link, forward):
 def _do_crank(fe, link):
     crank, piston = link.source, link.target
     if dof_kind(crank) != 'ROT' or dof_kind(piston) != 'LIN':
-        _status(fe, link, "Erro: origem deve girar (manivela) e alvo deve deslizar (pistão)")
+        _status(fe, link, "Error: the source must rotate (crank) and the target must slide (piston)")
         return
     a, C, _ = fe.axis_center(crank)
     q_c = fe.q.get(crank.name, 0.0)
@@ -871,7 +872,7 @@ def _do_crank(fe, link):
     c = w.dot(w) - L * L
     disc = b * b - c
     if disc < 0:
-        _status(fe, link, "Aviso: biela curta demais para esta posição")
+        _status(fe, link, "Warning: connecting rod too short for this position")
         disc = 0.0
     else:
         _status(fe, link, "OK")
@@ -918,12 +919,12 @@ def _do_contact(fe, link, precision):
     src, tgt = link.source, link.target
     kind = dof_kind(tgt)
     if kind is None:
-        _status(fe, link, "Erro: o alvo precisa ser uma peça que gira ou desliza")
+        _status(fe, link, "Error: the target must be a part that rotates or slides")
         return
     sd = _mesh_data(src, link.use_evaluated)
     td = _mesh_data(tgt, link.use_evaluated)
     if sd is None or td is None:
-        _status(fe, link, "Erro: origem e alvo precisam ter malha")
+        _status(fe, link, "Error: source and target must have a mesh")
         return
     s_co, s_polys, s_rad, _, s_samples = sd
     _, _, t_rad, t_tree, t_samples = td
@@ -948,7 +949,7 @@ def _do_contact(fe, link, precision):
         q = 0.0 if spring else q_prev
         fe.set_q(tgt, q)
         fe.contact_driven.add(tgt.name)
-        _status(fe, link, "Sem contato")
+        _status(fe, link, "No contact")
         return
 
     def overlaps(q):
@@ -974,7 +975,7 @@ def _do_contact(fe, link, precision):
         return hi
 
     q = q_prev
-    status = "Sem contato"
+    status = "No contact"
     if overlaps(q):
         # 1) empurra para fora da peça motora
         dirs = {'AUTO': (1.0, -1.0), 'POS': (1.0,), 'NEG': (-1.0,)}[link.contact_dir]
@@ -991,10 +992,10 @@ def _do_contact(fe, link, precision):
             if result is not None:
                 break
         if result is None:
-            status = "Travado (não achou posição livre no curso)"
+            status = "Stuck (no free position found within the travel)"
         else:
             q = result
-            status = "Empurrando"
+            status = "Pushing"
     elif spring and abs(q) > 1e-12:
         # 2) mola: volta em direção ao repouso até encostar de novo
         sg = -1.0 if q > 0 else 1.0
@@ -1005,7 +1006,7 @@ def _do_contact(fe, link, precision):
                 cand = 0.0
             if overlaps(cand):
                 q = boundary(cand, last_free)
-                status = "Encostado (mola)"
+                status = "Touching (spring)"
                 break
             last_free = cand
             if cand == 0.0:
@@ -1049,13 +1050,13 @@ def _do_attach(fe, link):
         Ws = fe.world(src)
     W = Ws @ attach_rel_matrix(link)
     fe.set_basis(tgt, parent_matrix(tgt, fe).inverted_safe() @ W)
-    _status(fe, link, "Presa")
+    _status(fe, link, "Attached")
 
 
 def _do_bearing(fe, link):
     inner, cage, outer = link.source, link.target, link.bearing_outer
     if dof_kind(inner) != 'ROT' or dof_kind(cage) != 'ROT':
-        _status(fe, link, "Erro: anel interno e gaiola precisam ser peças que giram")
+        _status(fe, link, "Error: inner ring and cage must be rotating parts")
         return
     g = link.bearing_ratio
     qi = fe.q.get(inner.name, 0.0) * _gear_sign(fe, inner, cage)
@@ -1221,9 +1222,9 @@ def solve_frame(scene, frame, st):
              if l.enabled and l.source is not None and l.target is not None and l.source != l.target]
     for l in settings.links:
         if not l.enabled:
-            st.status[l.uid] = "Desativada"
+            st.status[l.uid] = "Disabled"
         elif l.source is None or l.target is None:
-            st.status[l.uid] = "Escolha origem e alvo"
+            st.status[l.uid] = "Choose source and target"
 
     # seleção de marchas antes de tudo: o trambulador põe os garfos no lugar e os garfos levam as
     # engrenagens deslizantes; assim os engates (garras, engrenamentos) já veem as peças no lugar
@@ -1340,21 +1341,21 @@ def _try_link(fe, l, precision):
                 k, engaged = _kinematic_ratio(fe, l)
                 if not engaged:
                     fe.st.offsets[l.uid] = None
-                    _status(fe, l, "Desengatado (sem contato)")
+                    _status(fe, l, "Out of mesh (no contact)")
                 elif _checks(l) and fe.st.offsets.get(l.uid) is None:
                     fe.st.offsets[l.uid] = fe.q.get(t.name, 0.0) - k * fe.q.get(s.name, 0.0)
-                    _status(fe, l, "Engrenado")
+                    _status(fe, l, "Meshed")
                 else:
-                    _status(fe, l, "Engrenado" if _checks(l) else "OK (definida por outra conexão)")
+                    _status(fe, l, "Meshed" if _checks(l) else "OK (defined by another connection)")
             else:
-                _status(fe, l, "Ignorada: alvo já é acionado por outra peça")
+                _status(fe, l, "Ignored: target already driven by another part")
             return True
         return False
     if lt == 'CRANK':
         if not fe.ready(s):
             return False
         if t.name in fe.determined:
-            _status(fe, l, "Ignorada: pistão já é acionado por outra peça")
+            _status(fe, l, "Ignored: piston already driven by another part")
             return True
         _do_crank(fe, l)
         return True
@@ -1362,7 +1363,7 @@ def _try_link(fe, l, precision):
         if not fe.ready(s):
             return False
         if t.mech.is_motor and t.mech.role != 'NONE':
-            _status(fe, l, "Aviso: alvo é motor; a conexão Prender tem prioridade")
+            _status(fe, l, "Warning: the target is a motor; the Attach connection takes priority")
         _do_attach(fe, l)
         return True
     if lt == 'BEARING':
@@ -1377,7 +1378,7 @@ def _try_link(fe, l, precision):
         if not fe.ready(s):
             return False
         if t.name in fe.determined and t.name not in fe.contact_driven:
-            _status(fe, l, "Ignorada: alvo já é acionado por motor/engrenagem")
+            _status(fe, l, "Ignored: target already driven by a motor/gear")
             return True
         _do_contact(fe, l, precision)
         return True
@@ -1409,22 +1410,22 @@ def _do_shift(fe, l):
     if lt == 'SHIFT_SHAFT':
         from . import shift
         if s.mech.gen_kind != 'DRUM':
-            _status(fe, l, "A origem precisa ser um trambulador")
+            _status(fe, l, "The source must be a shift drum")
             return
         if dof_kind(t) != 'ROT':
-            _status(fe, l, "O alvo precisa girar (eixo de câmbio)")
+            _status(fe, l, "The target must rotate (shift shaft)")
             return
         a = shift.shift_shaft_angle(s, t, fe.frame, fe.q.get(s.name, 0.0))
         fe.set_q(t, a)
-        _status(fe, l, "Pedal %.0f°" % math.degrees(a))
+        _status(fe, l, tr("Pedal %.0f°") % math.degrees(a))
         return
     if lt == 'DETENT':
         from . import shift
         if s.mech.gen_kind != 'DRUM' or not s.mech.dr_star:
-            _status(fe, l, "A origem precisa ser um trambulador com a estrela ligada")
+            _status(fe, l, "The source must be a shift drum with the star enabled")
             return
         if dof_kind(t) != 'ROT':
-            _status(fe, l, "O alvo precisa girar (alavanca limitadora)")
+            _status(fe, l, "The target must rotate (detent lever)")
             return
         try:
             dr = parent_matrix(s, fe) @ get_rest(s)
@@ -1434,7 +1435,7 @@ def _do_shift(fe, l):
         a = shift.detent_angle(dr, fe.q.get(s.name, 0.0), sr, s.mech, t.mech, _DETENT_PREV.get(l.uid, 0.0))
         _DETENT_PREV[l.uid] = a
         fe.set_q(t, a)
-        _status(fe, l, "Limitador %.1f°" % math.degrees(a))
+        _status(fe, l, tr("Detent %.1f°") % math.degrees(a))
         return
     if lt == 'CAM':
         from . import valvetrain
@@ -1448,13 +1449,13 @@ def _do_shift(fe, l):
         from . import shift
         m = s.mech
         if m.gen_kind != 'DRUM':
-            _status(fe, l, "A origem precisa ser um trambulador")
+            _status(fe, l, "The source must be a shift drum")
             return
         if dof_kind(t) != 'LIN':
-            _status(fe, l, "O alvo precisa ser uma peça deslizante (garfo)")
+            _status(fe, l, "The target must be a sliding part (fork)")
             return
         if not len(m.drum_tracks):
-            _status(fe, l, "O trambulador não tem canaletas")
+            _status(fe, l, "The shift drum has no grooves")
             return
         k = min(max(l.drum_track, 0), len(m.drum_tracks) - 1)
         q = fe.q.get(s.name, 0.0)
@@ -1467,17 +1468,17 @@ def _do_shift(fe, l):
         names = shift.labels(m)
         p = shift.drum_position(m, q)
         i = int(round(min(max(p, 0), len(names) - 1)))
-        txt = "Posição %s" % names[i] if abs(p - round(p)) < 0.02 else "Trocando (%s → %s)" % (
+        txt = tr("Position %s") % names[i] if abs(p - round(p)) < 0.02 else tr("Shifting (%s → %s)") % (
             names[int(math.floor(min(max(p, 0), len(names) - 1)))], names[int(math.ceil(min(max(p, 0), len(names) - 1)))])
         if abs(dot) < 0.9:
-            txt = "Aviso: eixos do tambor e do garfo não são paralelos. " + txt
+            txt = tr("Warning: the drum and fork axes are not parallel. ") + txt
         _status(fe, l, txt)
         return
     # FORK_SLIDE: a engrenagem anda junto com o garfo ao longo do próprio eixo
     qf = fe.q.get(s.name, 0.0)
     af = world_axis(fe, s) if dof_kind(s) == 'LIN' else None
     if af is None:
-        _status(fe, l, "A origem precisa ser uma peça deslizante (garfo)")
+        _status(fe, l, "The source must be a sliding part (fork)")
         return
     sc_f = _mean_scale(parent_matrix(s, fe)) or 1.0
     move = af * qf * sc_f * l.ratio                  # deslocamento do garfo no mundo
@@ -1488,14 +1489,14 @@ def _do_shift(fe, l):
         fe.slide[t.name] = move.dot(ag) / sc_t
         fe.B[t.name] = basis_for(t, fe.q.get(t.name, 0.0), fe)
         fe.written.add(t.name)
-        _status(fe, l, "OK (desliza %.4g)" % fe.slide[t.name])
+        _status(fe, l, tr("OK (slides %.4g)") % fe.slide[t.name])
     elif kind == 'LIN':
         al = world_axis(fe, t)
         sc_t = _mean_scale(parent_matrix(t, fe)) or 1.0
         fe.set_q(t, move.dot(al) / sc_t)
         _status(fe, l, "OK")
     else:
-        _status(fe, l, "O alvo precisa ser uma peça que gira ou desliza")
+        _status(fe, l, "The target must be a part that rotates or slides")
 
 
 WRAP_ANGLES = True   # False durante o bake (keyframes precisam de ângulos contínuos)
@@ -1647,8 +1648,7 @@ def require_sim_off(scene, report=None):
         s.auto_paused = True
         return True
     if report is not None:
-        report({'WARNING'}, "Desligue a Simulação ao vivo para fazer isso "
-                            "(ou marque 'Pausar sozinho para editar')")
+        report({'WARNING'}, tr("Turn off the Live Simulation to do this (or enable 'Pause Automatically to Edit')"))
     return False
 
 
@@ -1664,7 +1664,7 @@ def _on_playback_start(scene, *args):
     try:
         _resume_if_paused(scene)
     except Exception as e:
-        print("[Mecânica] ao dar play:", e)
+        print("[Mechanics] on play:", e)
 
 
 @persistent
@@ -1676,7 +1676,7 @@ def _on_frame_change(scene, *args):
         try:
             simulate_to(scene, scene.frame_current)
         except Exception as e:  # nunca travar a reprodução
-            print("[Mecânica] erro na simulação:", e)
+            print("[Mechanics] simulation error:", e)
 
 
 _in_drag = False
@@ -1801,7 +1801,7 @@ def _on_depsgraph(scene, depsgraph=None):
                 fe.written.add(o.name)
             _apply(fe)
     except Exception as e:
-        print("[Mecânica] erro ao atualizar a peça:", e)
+        print("[Mechanics] error updating the part:", e)
     finally:
         _in_drag = False
 

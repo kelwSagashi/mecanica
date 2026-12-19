@@ -29,18 +29,25 @@ projeto e como as versões são publicadas.
 | `gears.py`, `parts.py`, `shift.py`, `valvetrain.py`, `loops.py`, `springs.py`, `wheels.py`, `clutch.py` | Geometria das peças |
 | `operators_*.py` | Operadores (menus *Shift+A > Mecânica* e botões) |
 | `ui.py` | Painéis da aba **Mecânica** na barra lateral |
-| `pygears/` | Gerador do perfil dos dentes (FreeCAD gears, LGPL) |
+| `i18n.py`, `locale_pt.py` | Tradução: função `tr()` e os textos em português |
+| `wheels/` | Wheel do `pygears`, exigido pelo extensions.blender.org |
+| `vendor/pygears/` (raiz do repositório) | Código do gerador do perfil dos dentes (FreeCAD gears, LGPL) |
 
 ## Regras do projeto
 
-- **Textos da interface em português.**
+- **Textos da interface em inglês no código, com tradução para português.** O extensions.blender.org exige inglês
+  por padrão. Escreva o texto em inglês e acrescente a tradução em `locale_pt.py`. Textos montados com `%s`/`%d`
+  precisam de `tr("...") % valor`; os passados direto (`text="..."`, `name="..."`) o Blender traduz sozinho.
+- **Nomes de objetos e malhas em inglês**, sem tradução.
+- **Não mexer em `sys.modules`** nem refazer malhas sozinho ao abrir um arquivo (regras do extensions.blender.org).
 - **Não quebrar arquivos existentes.** Propriedade nova precisa de um valor padrão que reproduza o comportamento
   antigo. Malhas de arquivos antigos não podem mudar sozinhas ao abrir o arquivo, a menos que seja a correção de
   um erro.
 - **Tudo acessível por menu ou botão.** Não dependa só de atalhos de teclado.
 - Ao mudar geometria, confira que a malha gerada continua **fechada** (sem arestas não-manifold) e que arquivos
   antigos abrem iguais.
-- Não altere os arquivos dentro de `pygears/` sem manter o cabeçalho de licença deles.
+- Não altere os arquivos dentro de `vendor/pygears/` sem manter o cabeçalho de licença deles. Depois de mudar algo
+  lá, rode `python .github/scripts/build_wheel.py` para refazer o wheel.
 
 ## Commits
 

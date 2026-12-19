@@ -10,9 +10,10 @@ This program is distributed in the hope that it will be useful, but WITHOUT ANY
 WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A
 PARTICULAR PURPOSE. See the GNU General Public License for more details.
 
-Third-party code: src/mecanica_blender/pygears/ comes from FreeCAD "gears"
-(pygears) and is licensed under the GNU LGPL v2 or later
-(see src/mecanica_blender/pygears/LICENSE.txt).
+Third-party code: the pygears module (shipped as a wheel in
+src/mecanica_blender/wheels/, source in vendor/pygears/ of the repository
+https://github.com/kelwSagashi/mecanica) comes from FreeCAD "gears" and is
+licensed under the GNU LGPL v2 or later (see the LICENSE.txt shipped with it).
 
 -------------------------------------------------------------------------------
 

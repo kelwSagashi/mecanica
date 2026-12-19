@@ -13,33 +13,33 @@ INCH = 0.0254
 
 # (rótulo, tipo, largura mm, perfil %, aro pol.)
 TIRE_PRESETS = {
-    'M275_18': ("2.75-18 (moto, diagonal)", 'MOTO', 69.85, 100, 18),
-    'M80_100_18': ("80/100-18 (moto 125–160, dianteiro)", 'MOTO', 80, 100, 18),
-    'M90_90_18': ("90/90-18 (moto 125–160, traseiro)", 'MOTO', 90, 90, 18),
-    'M100_80_18': ("100/80-18 (moto, traseiro)", 'MOTO', 100, 80, 18),
-    'M110_80_17': ("110/80-17 (moto)", 'MOTO', 110, 80, 17),
-    'M120_70_17': ("120/70 R17 (moto esportiva, dianteiro)", 'MOTO', 120, 70, 17),
-    'M140_70_17': ("140/70-17 (moto, traseiro)", 'MOTO', 140, 70, 17),
-    'M180_55_17': ("180/55 R17 (moto esportiva, traseiro)", 'MOTO', 180, 55, 17),
-    'C175_70_13': ("175/70 R13 (carro)", 'CAR', 175, 70, 13),
-    'C185_65_15': ("185/65 R15 (carro)", 'CAR', 185, 65, 15),
-    'C205_55_16': ("205/55 R16 (carro)", 'CAR', 205, 55, 16),
-    'C225_45_17': ("225/45 R17 (carro)", 'CAR', 225, 45, 17),
-    'C245_40_18': ("245/40 R18 (carro esportivo)", 'CAR', 245, 40, 18),
-    'C265_70_16': ("265/70 R16 (caminhonete/SUV)", 'CAR', 265, 70, 16),
+    'M275_18': ("2.75-18 (motorcycle, bias-ply)", 'MOTO', 69.85, 100, 18),
+    'M80_100_18': ("80/100-18 (motorcycle 125–160, front)", 'MOTO', 80, 100, 18),
+    'M90_90_18': ("90/90-18 (motorcycle 125–160, rear)", 'MOTO', 90, 90, 18),
+    'M100_80_18': ("100/80-18 (motorcycle, rear)", 'MOTO', 100, 80, 18),
+    'M110_80_17': ("110/80-17 (motorcycle)", 'MOTO', 110, 80, 17),
+    'M120_70_17': ("120/70 R17 (sport motorcycle, front)", 'MOTO', 120, 70, 17),
+    'M140_70_17': ("140/70-17 (motorcycle, rear)", 'MOTO', 140, 70, 17),
+    'M180_55_17': ("180/55 R17 (sport motorcycle, rear)", 'MOTO', 180, 55, 17),
+    'C175_70_13': ("175/70 R13 (car)", 'CAR', 175, 70, 13),
+    'C185_65_15': ("185/65 R15 (car)", 'CAR', 185, 65, 15),
+    'C205_55_16': ("205/55 R16 (car)", 'CAR', 205, 55, 16),
+    'C225_45_17': ("225/45 R17 (car)", 'CAR', 225, 45, 17),
+    'C245_40_18': ("245/40 R18 (sports car)", 'CAR', 245, 40, 18),
+    'C265_70_16': ("265/70 R16 (pickup/SUV)", 'CAR', 265, 70, 16),
 }
-TIRE_PRESET_ITEMS = [('CUSTOM', "Personalizado", "Medidas digitadas")] + \
-    [(k, v[0], "%s: largura %d mm, perfil %d%%, aro %d\"" % ((("Moto" if v[1] == 'MOTO' else "Carro"),) + v[2:]))
+TIRE_PRESET_ITEMS = [('CUSTOM', "Custom", "Typed dimensions")] + \
+    [(k, v[0], "%s: width %d mm, aspect ratio %d%%, rim %d\"" % ((("Motorcycle" if v[1] == 'MOTO' else "Car"),) + v[2:]))
      for k, v in TIRE_PRESETS.items()]
 
 TREAD_ITEMS = [
-    ('NONE', "Liso (slick)", "Sem sulcos"),
-    ('CIRC', "Sulcos circulares", "Canais em volta do pneu"),
-    ('BLOCK', "Blocos", "Canais em volta + canais de lado (pneu de rua)"),
-    ('DIRECTIONAL', "Direcional (em V)", "Sulcos em V que escoam a água para fora"),
-    ('MOTO_SPORT', "Moto esportivo", "Sulcos inclinados alternados nos lados (pneu de moto de rua)"),
-    ('MOTO_TRAIL', "Moto misto (trail)", "Blocos grandes alternados, uso misto"),
-    ('OFFROAD', "Cravos (off-road)", "Cravos altos separados (trilha/lama)"),
+    ('NONE', "Slick", "No grooves"),
+    ('CIRC', "Circular Grooves", "Grooves around the tire"),
+    ('BLOCK', "Blocks", "Grooves around + side grooves (road tire)"),
+    ('DIRECTIONAL', "Directional (V)", "V-shaped grooves that drain water outwards"),
+    ('MOTO_SPORT', "Sport Motorcycle", "Slanted grooves alternating on both sides (street motorcycle tire)"),
+    ('MOTO_TRAIL', "Trail Motorcycle", "Large alternating blocks, mixed use"),
+    ('OFFROAD', "Knobby (off-road)", "Tall separate knobs (trail/mud)"),
 ]
 
 

@@ -11,8 +11,8 @@ from .operators_engine import _PauseSim, _link_obj, _new_collection, _set_parent
 CLUTCH_TAG = "mech_clutch_root"
 CLUTCH_LINK = "mech_clutch_link"
 
-NAMES = {'CLUTCH_HUB': "Cubo_embreagem", 'FRICTION': "Disco_friccao", 'SEPARATOR': "Disco_separador",
-         'BASKET': "Campana", 'PRESSURE': "Plato"}
+NAMES = {'CLUTCH_HUB': "Clutch_hub", 'FRICTION': "Friction_plate", 'SEPARATOR': "Steel_plate",
+         'BASKET': "Clutch Basket", 'PRESSURE': "Pressure_plate"}
 
 
 def make_part(context, kind, values, matrix=None, coll=None, name=None):
@@ -95,8 +95,8 @@ def create_clutch(context, matrix=None, R=0.06, discs=7, t_fric=0.003, t_sep=0.0
     if gear:
         lay["basket"].update(gear)
     with _PauseSim(scene):
-        coll = _new_collection(context, "Embreagem")
-        root = _link_obj(coll, "Embreagem")
+        coll = _new_collection(context, "Clutch")
+        root = _link_obj(coll, "Clutch")
         root.empty_display_type = 'CIRCLE'
         root.empty_display_size = R * 1.3
         root.matrix_world = T
@@ -113,11 +113,11 @@ def create_clutch(context, matrix=None, R=0.06, discs=7, t_fric=0.003, t_sep=0.0
             if kind == 'FRICTION':
                 fr_n += 1
                 o = make_part(context, kind, lay["fric"], T @ Matrix.Translation((0, 0, z)), coll,
-                              "Disco_friccao_%d" % fr_n)
+                              "Friction_plate_%d" % fr_n)
             else:
                 sep_n += 1
                 o = make_part(context, kind, lay["sep"], T @ Matrix.Translation((0, 0, z)), coll,
-                              "Disco_separador_%d" % sep_n)
+                              "Steel_plate_%d" % sep_n)
             made.append(o)
         plate = make_part(context, 'PRESSURE', lay["plate"], T @ Matrix.Translation((0, 0, lay["plate_z"])), coll)
         made.append(plate)
@@ -135,7 +135,7 @@ def create_clutch(context, matrix=None, R=0.06, discs=7, t_fric=0.003, t_sep=0.0
             attach(context, base, o)
         l = new_link(scene, 'CLUTCH', basket, hub)
         l.clutch_engaged = True
-        l.name = "Embreagem"
+        l.name = "Clutch"
         l[CLUTCH_LINK] = root.name
     solver.invalidate()
     return root
@@ -156,9 +156,9 @@ def clutch_link(scene, obj):
 
 
 class MECH_OT_clutch_toggle(bpy.types.Operator):
-    """Acopla ou desacopla a embreagem (o cubo para de seguir a campana)"""
+    """Engages or disengages the clutch (the hub stops following the basket)"""
     bl_idname = "mech.clutch_toggle"
-    bl_label = "Acoplar / desacoplar"
+    bl_label = "Engage / Disengage"
     bl_options = {'REGISTER', 'UNDO'}
 
     @classmethod

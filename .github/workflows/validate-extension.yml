@@ -22,3 +22,9 @@ jobs:
           mkdir -p dist
           blender --command extension build --source-dir src/mecanica_blender --output-dir dist
           ls -l dist
+      - name: Instalar e testar no Blender
+        run: |
+          blender --command extension install-file --repo user_default --enable dist/*.zip
+          blender -b --python-exit-code 1 --python .github/scripts/smoke_test.py
+      - name: Conferir se o wheel corresponde ao código de vendor/pygears
+        run: python3 .github/scripts/build_wheel.py && git diff --exit-code -- src/mecanica_blender/wheels

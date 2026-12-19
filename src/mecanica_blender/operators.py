@@ -7,6 +7,7 @@ from mathutils import Matrix, Vector
 from . import gears, generate, parts, solver
 from .properties import LINK_ITEMS, AXIS_ITEMS
 from .solver import AXIS_VEC, ZERO_DIR, pitch_radius
+from .i18n import PROP_CTX, tr
 
 AXIS_INDEX = {'X': 0, 'Y': 1, 'Z': 2}
 
@@ -66,7 +67,7 @@ def new_link(scene, link_type, source, target):
     l.link_type = link_type
     l.source = source
     l.target = target
-    l.name = "Conexão %d" % l.uid
+    l.name = "Connection %d" % l.uid
     s.active_link = len(s.links) - 1
     return l
 
@@ -79,32 +80,32 @@ def _set_world_keep_scale(obj, loc, rot3):
 # ---------------------------------------------------------------- geração de peças
 
 class MECH_OT_add_gear(bpy.types.Operator):
-    """Cria uma engrenagem de dentes evolventes já configurada"""
+    """Creates an involute gear, ready to use"""
     bl_idname = "mech.add_gear"
-    bl_label = "Adicionar engrenagem"
+    bl_label = "Add Gear"
     bl_options = {'REGISTER', 'UNDO'}
 
-    teeth: IntProperty(name="Dentes", default=20, min=6, max=400)
-    module: FloatProperty(name="Módulo", default=0.1, min=0.001, precision=4, unit='LENGTH')
-    thickness: FloatProperty(name="Largura da face", default=0.2, min=0.001, unit='LENGTH')
-    bore: FloatProperty(name="Raio do furo", default=0.1, min=0.0, unit='LENGTH')
-    pressure: FloatProperty(name="Ângulo de pressão", default=20.0, min=10.0, max=35.0)
-    internal: BoolProperty(name="Coroa interna (dentes por dentro)", default=False)
-    rim: FloatProperty(name="Aro externo (coroa)", default=0.2, min=0.0, unit='LENGTH')
-    backlash: FloatProperty(name="Folga (% do módulo)", default=5.0, min=0.0, max=40.0,
-                            description="Folga entre dentes, como nas engrenagens reais. 0 = dentes se tocando")
-    bore_type: EnumProperty(name="Tipo de furo", items=gears.BORE_ITEMS, default='ROUND')
-    bore_param: FloatProperty(name="Ajuste do furo", default=0.0, min=0.0, unit='LENGTH',
-                              description="D: profundidade do plano. Chaveta/cruz: largura. 0 = automático")
-    shift: FloatProperty(name="Deslocamento de perfil (x)", default=0.0, soft_min=-0.5, soft_max=1.0,
-                         description="Desloca o perfil do dente (evita rebaixo em engrenagens com poucos dentes)")
-    head: FloatProperty(name="Adendo extra", default=0.0, soft_min=-0.3, soft_max=0.3,
-                        description="Aumenta ou diminui a altura da cabeça do dente (fração do módulo)")
-    clearance: FloatProperty(name="Folga de fundo", default=0.25, min=0.0, max=0.6,
-                             description="Folga entre a cabeça de um dente e o fundo do outro (fração do módulo)")
-    undercut: BoolProperty(name="Rebaixo (undercut)", default=False,
-                           description="Gera o rebaixo da raiz como numa engrenagem usinada (útil com poucos dentes)")
-    samples: IntProperty(name="Qualidade do perfil", default=8, min=3, max=30)
+    teeth: IntProperty(name="Teeth", default=20, min=6, max=400)
+    module: FloatProperty(name="Module", default=0.1, min=0.001, precision=4, unit='LENGTH')
+    thickness: FloatProperty(name="Face Width", default=0.2, min=0.001, unit='LENGTH')
+    bore: FloatProperty(name="Bore Radius", default=0.1, min=0.0, unit='LENGTH')
+    pressure: FloatProperty(name="Pressure Angle", default=20.0, min=10.0, max=35.0)
+    internal: BoolProperty(name="Internal Ring Gear (teeth inside)", default=False)
+    rim: FloatProperty(name="Outer Rim (ring gear)", default=0.2, min=0.0, unit='LENGTH')
+    backlash: FloatProperty(name="Backlash (% of module)", default=5.0, min=0.0, max=40.0,
+                            description="Clearance between teeth, as in real gears. 0 = teeth touching")
+    bore_type: EnumProperty(name="Bore Type", items=gears.BORE_ITEMS, default='ROUND')
+    bore_param: FloatProperty(name="Bore Adjustment", default=0.0, min=0.0, unit='LENGTH',
+                              description="D: depth of the flat. Keyway/cross: width. 0 = automatic")
+    shift: FloatProperty(name="Profile Shift (x)", default=0.0, soft_min=-0.5, soft_max=1.0,
+                         description="Shifts the tooth profile (avoids undercut on gears with few teeth)")
+    head: FloatProperty(name="Extra Addendum", default=0.0, soft_min=-0.3, soft_max=0.3,
+                        description="Increases or decreases the tooth tip height (fraction of the module)")
+    clearance: FloatProperty(name="Root Clearance", default=0.25, min=0.0, max=0.6,
+                             description="Clearance between the tip of one tooth and the root of the other (fraction of the module)")
+    undercut: BoolProperty(name="Undercut", default=False,
+                           description="Generates the root undercut of a machined gear (useful with few teeth)")
+    samples: IntProperty(name="Profile Quality", default=8, min=3, max=30)
 
     def invoke(self, context, event):
         return context.window_manager.invoke_props_dialog(self, width=320)
@@ -118,14 +119,14 @@ class MECH_OT_add_gear(bpy.types.Operator):
             col.prop(self, "rim")
         else:
             box = col.box()
-            box.label(text="Furo")
+            box.label(text="Bore")
             box.prop(self, "bore_type", text="")
             if self.bore_type != 'NONE':
-                box.prop(self, "bore", text="Raio / tamanho")
+                box.prop(self, "bore", text="Radius / Size")
                 if self.bore_type in {'D_FLAT', 'KEYWAY', 'CROSS'}:
                     box.prop(self, "bore_param")
             box = col.box()
-            box.label(text="Perfil avançado (PrecisionGears / pygears)")
+            box.label(text="Advanced profile (pygears)")
             box.prop(self, "shift")
             box.prop(self, "head")
             box.prop(self, "undercut")
@@ -133,7 +134,7 @@ class MECH_OT_add_gear(bpy.types.Operator):
         col.prop(self, "samples")
 
     def execute(self, context):
-        name = "Coroa_%dd" % self.teeth if self.internal else "Engrenagem_%dd" % self.teeth
+        name = "Ring_%dt" % self.teeth if self.internal else "Gear_%dt" % self.teeth
         me = bpy.data.meshes.new(name)
         try:
             gears.build_gear(me, self.teeth, self.module, self.thickness, self.bore,
@@ -170,27 +171,27 @@ class MECH_OT_add_gear(bpy.types.Operator):
 
 
 class MECH_OT_add_rack(bpy.types.Operator):
-    """Cria uma cremalheira (desliza no eixo X, dentes para +Y, linha primitiva em Y=0)"""
+    """Creates a rack (slides on the X axis, teeth towards +Y, pitch line at Y=0)"""
     bl_idname = "mech.add_rack"
-    bl_label = "Adicionar cremalheira"
+    bl_label = "Add Rack"
     bl_options = {'REGISTER', 'UNDO'}
 
-    teeth: IntProperty(name="Dentes", default=20, min=2, max=1000)
-    module: FloatProperty(name="Módulo", default=0.1, min=0.001, precision=4, unit='LENGTH')
-    thickness: FloatProperty(name="Largura da face", default=0.2, min=0.001, unit='LENGTH')
-    height: FloatProperty(name="Altura da base", default=0.3, min=0.001, unit='LENGTH')
-    pressure: FloatProperty(name="Ângulo de pressão", default=20.0, min=10.0, max=35.0)
-    backlash: FloatProperty(name="Folga (% do módulo)", default=5.0, min=0.0, max=40.0)
+    teeth: IntProperty(name="Teeth", default=20, min=2, max=1000)
+    module: FloatProperty(name="Module", default=0.1, min=0.001, precision=4, unit='LENGTH')
+    thickness: FloatProperty(name="Face Width", default=0.2, min=0.001, unit='LENGTH')
+    height: FloatProperty(name="Base Height", default=0.3, min=0.001, unit='LENGTH')
+    pressure: FloatProperty(name="Pressure Angle", default=20.0, min=10.0, max=35.0)
+    backlash: FloatProperty(name="Backlash (% of module)", default=5.0, min=0.0, max=40.0)
 
     def invoke(self, context, event):
         return context.window_manager.invoke_props_dialog(self, width=320)
 
     def execute(self, context):
-        me = bpy.data.meshes.new("Cremalheira")
+        me = bpy.data.meshes.new("Rack")
         length = gears.build_rack(me, self.teeth, self.module, self.thickness, self.height, self.pressure,
                                   backlash=self.module * self.backlash / 100.0)
         me[generate.GEN_FLAG] = True
-        obj = _new_object(context, "Cremalheira", me)
+        obj = _new_object(context, "Rack", me)
         m = obj.mech
         generate._busy.add(obj.name)
         try:
@@ -211,18 +212,17 @@ class MECH_OT_add_rack(bpy.types.Operator):
 # ---------------------------------------------------------------- engrenar
 
 class MECH_OT_mesh_with_active(bpy.types.Operator):
-    """Posiciona e gira as engrenagens selecionadas para que os dentes encaixem na peça ATIVA
-    (engrenagem externa, coroa interna ou cremalheira) e cria a conexão"""
+    """Positions and rotates the selected gears so that their teeth fit the ACTIVE part (external gear, internal ring gear or rack) and creates the connection"""
     bl_idname = "mech.mesh_with_active"
-    bl_label = "Engrenar selecionadas na ativa"
+    bl_label = "Mesh Selected with Active"
     bl_options = {'REGISTER', 'UNDO'}
 
-    angle: FloatProperty(name="Direção", default=0.0, subtype='ANGLE',
-                         description="Direção, a partir do dente 0 da ativa, onde a nova engrenagem será colocada")
-    rack_offset: FloatProperty(name="Posição na cremalheira", default=0.0, unit='LENGTH',
-                               description="Distância ao longo da cremalheira (ajustada para o dente mais próximo)")
-    create_link: BoolProperty(name="Criar conexão", default=True)
-    check_engagement: BoolProperty(name="Só transmite se tocar", default=False)
+    angle: FloatProperty(name="Direction", default=0.0, subtype='ANGLE',
+                         description="Direction, from tooth 0 of the active gear, where the new gear will be placed")
+    rack_offset: FloatProperty(name="Position on the Rack", default=0.0, unit='LENGTH',
+                               description="Distance along the rack (snapped to the nearest tooth)")
+    create_link: BoolProperty(name="Create Connection", default=True)
+    check_engagement: BoolProperty(name="Transmit Only if Touching", default=False)
 
     @classmethod
     def poll(cls, context):
@@ -235,7 +235,7 @@ class MECH_OT_mesh_with_active(bpy.types.Operator):
         active = context.active_object
         others = [o for o in context.selected_objects if o != active and o.mech.role == 'GEAR']
         if not others:
-            self.report({'ERROR'}, "Selecione engrenagens (tipo Engrenagem) e por último a peça de referência")
+            self.report({'ERROR'}, tr("Select gears (Gear type) and, last, the reference part"))
             return {'CANCELLED'}
         if not active.mech.rest_valid:
             solver.capture_rest(active)
@@ -269,7 +269,7 @@ class MECH_OT_mesh_with_active(bpy.types.Operator):
                 direction = u1 * math.cos(phi) + v1 * math.sin(phi)
                 if active.mech.internal:
                     if r2 >= r1:
-                        self.report({'ERROR'}, "%s é grande demais para caber na coroa" % g.name)
+                        self.report({'ERROR'}, tr("%s is too big to fit inside the ring gear") % g.name)
                         continue
                     center = c1 + direction * (r1 - r2)
                     theta = phi - tau2 * u_phase
@@ -292,15 +292,15 @@ class MECH_OT_mesh_with_active(bpy.types.Operator):
 
 
 class MECH_OT_detect(bpy.types.Operator):
-    """Procura engrenagens e cremalheiras que estão encostadas e cria as conexões automaticamente"""
+    """Looks for gears and racks that are touching and creates the connections automatically"""
     bl_idname = "mech.detect"
-    bl_label = "Detectar engrenamentos"
+    bl_label = "Detect Meshing Gears"
     bl_options = {'REGISTER', 'UNDO'}
 
-    only_selected: BoolProperty(name="Só selecionadas", default=False)
-    tolerance: FloatProperty(name="Tolerância", default=0.02, min=0.0, unit='LENGTH')
-    coaxial: BoolProperty(name="Unir peças do mesmo eixo", default=False,
-                          description="Peças rotativas com eixos colineares viram 'Mesmo eixo (solidárias)'")
+    only_selected: BoolProperty(name="Selected Only", default=False, **PROP_CTX)
+    tolerance: FloatProperty(name="Tolerance", default=0.02, min=0.0, unit='LENGTH')
+    coaxial: BoolProperty(name="Join Parts on the Same Axis", default=False,
+                          description="Rotating parts with collinear axes become 'Same axis (rigid)'")
 
     def execute(self, context):
         scene = context.scene
@@ -359,7 +359,7 @@ class MECH_OT_detect(bpy.types.Operator):
                     v = cb - ca
                     if (v - na * v.dot(na)).length <= tol:
                         add('COAXIAL', a, b)
-        self.report({'INFO'}, "%d conexão(ões) criada(s)" % made)
+        self.report({'INFO'}, tr("%d connection(s) created") % made)
         solver.invalidate()
         return {'FINISHED'}
 
@@ -367,12 +367,12 @@ class MECH_OT_detect(bpy.types.Operator):
 # ---------------------------------------------------------------- conexões
 
 class MECH_OT_add_link(bpy.types.Operator):
-    """Cria conexão(ões): a peça ATIVA é a origem (motora) e cada outra selecionada é um alvo"""
+    """Creates connection(s): the ACTIVE part is the source (driver) and each other selected part is a target"""
     bl_idname = "mech.add_link"
-    bl_label = "Adicionar conexão"
+    bl_label = "Add Connection"
     bl_options = {'REGISTER', 'UNDO'}
 
-    link_type: EnumProperty(name="Tipo", items=LINK_ITEMS, default='GEAR')
+    link_type: EnumProperty(name="Type", items=LINK_ITEMS, default='GEAR')
 
     def execute(self, context):
         scene = context.scene
@@ -400,9 +400,9 @@ class MECH_OT_add_link(bpy.types.Operator):
 
 
 class MECH_OT_remove_link(bpy.types.Operator):
-    """Remove a conexão selecionada na lista"""
+    """Removes the connection selected in the list"""
     bl_idname = "mech.remove_link"
-    bl_label = "Remover conexão"
+    bl_label = "Remove Connection"
     bl_options = {'REGISTER', 'UNDO'}
 
     def execute(self, context):
@@ -415,10 +415,9 @@ class MECH_OT_remove_link(bpy.types.Operator):
 
 
 class MECH_OT_add_crank_markers(bpy.types.Operator):
-    """Cria Empties para marcar o moente (filho da manivela) e o pino do pistão (filho do pistão)
-    da conexão biela-manivela ativa. Mova-os para os pontos exatos"""
+    """Creates Empties to mark the crankpin (child of the crank) and the wrist pin (child of the piston) of the active crank-slider connection. Move them to the exact points"""
     bl_idname = "mech.add_crank_markers"
-    bl_label = "Criar marcadores de pino"
+    bl_label = "Create Pin Markers"
     bl_options = {'REGISTER', 'UNDO'}
 
     def execute(self, context):
@@ -427,7 +426,7 @@ class MECH_OT_add_crank_markers(bpy.types.Operator):
             return {'CANCELLED'}
         l = s.links[s.active_link]
         if l.link_type != 'CRANK' or l.source is None or l.target is None:
-            self.report({'ERROR'}, "Selecione uma conexão Biela-manivela com origem e alvo")
+            self.report({'ERROR'}, tr("Select a Crank-slider connection with source and target"))
             return {'CANCELLED'}
         crank, piston = l.source, l.target
         a = (crank.matrix_world.to_3x3().normalized() @ AXIS_VEC[crank.mech.axis]).normalized()
@@ -450,9 +449,9 @@ class MECH_OT_add_crank_markers(bpy.types.Operator):
             return e
 
         if l.pin_object is None:
-            l.pin_object = make("Moente_" + crank.name, crank, pin_world)
+            l.pin_object = make("Crankpin_" + crank.name, crank, pin_world)
         if l.wrist_object is None:
-            l.wrist_object = make("PinoPistao_" + piston.name, piston, S.copy())
+            l.wrist_object = make("WristPin_" + piston.name, piston, S.copy())
         solver.invalidate()
         return {'FINISHED'}
 
@@ -460,12 +459,12 @@ class MECH_OT_add_crank_markers(bpy.types.Operator):
 # ---------------------------------------------------------------- repouso / simulação
 
 class MECH_OT_capture_rest(bpy.types.Operator):
-    """Grava a posição atual como posição de repouso (posição 0) das peças"""
+    """Stores the current position as the rest position (position 0) of the parts"""
     bl_idname = "mech.capture_rest"
-    bl_label = "Gravar repouso"
+    bl_label = "Store Rest Position"
     bl_options = {'REGISTER', 'UNDO'}
 
-    selected_only: BoolProperty(name="Só selecionadas", default=True)
+    selected_only: BoolProperty(name="Selected Only", default=True, **PROP_CTX)
 
     def execute(self, context):
         objs = context.selected_objects if self.selected_only else context.scene.objects
@@ -487,14 +486,14 @@ class MECH_OT_capture_rest(bpy.types.Operator):
         st = solver.get_state(context.scene)
         st.reset()
         solver.invalidate()
-        self.report({'INFO'}, "Repouso gravado em %d peça(s)" % n)
+        self.report({'INFO'}, tr("Rest position stored for %d part(s)") % n)
         return {'FINISHED'}
 
 
 class MECH_OT_restore_rest(bpy.types.Operator):
-    """Desliga a simulação e devolve todas as peças à posição de repouso (para editar a montagem)"""
+    """Turns the simulation off and returns all parts to the rest position (to edit the assembly)"""
     bl_idname = "mech.restore_rest"
-    bl_label = "Voltar ao repouso"
+    bl_label = "Return to Rest"
     bl_options = {'REGISTER', 'UNDO'}
 
     def execute(self, context):
@@ -507,9 +506,9 @@ class MECH_OT_restore_rest(bpy.types.Operator):
 
 
 class MECH_OT_refresh(bpy.types.Operator):
-    """Recalcula o mecanismo no quadro atual (desde o início)"""
+    """Recalculates the mechanism at the current frame (from the start)"""
     bl_idname = "mech.refresh"
-    bl_label = "Recalcular"
+    bl_label = "Recalculate"
 
     def execute(self, context):
         solver._mesh_cache.clear()
@@ -518,9 +517,9 @@ class MECH_OT_refresh(bpy.types.Operator):
 
 
 class MECH_OT_set_time_scale(bpy.types.Operator):
-    """Deixa a animação mais lenta (as RPM continuam as reais) para os dentes não parecerem girar ao contrário"""
+    """Slows the animation down (the RPM values stay real) so that the teeth do not seem to rotate backwards"""
     bl_idname = "mech.set_time_scale"
-    bl_label = "Ajustar câmera lenta"
+    bl_label = "Set Slow Motion"
     bl_options = {'REGISTER', 'UNDO'}
     value: bpy.props.FloatProperty(default=1.0, min=0.001, max=10.0)
 
@@ -565,9 +564,9 @@ def has_transform_keys(obj):
 
 
 class MECH_OT_bake(bpy.types.Operator):
-    """Grava o movimento em keyframes (para renderizar em outro computador, exportar ou ajustar à mão)"""
+    """Writes the motion to keyframes (to render on another computer, export or adjust by hand)"""
     bl_idname = "mech.bake"
-    bl_label = "Bake para keyframes"
+    bl_label = "Bake to Keyframes"
     bl_options = {'REGISTER', 'UNDO'}
 
     def execute(self, context):
@@ -588,7 +587,7 @@ class MECH_OT_bake(bpy.types.Operator):
                 solver.simulate_to(scene, f)
                 for o in objs:
                     for p in _transform_paths(o):
-                        o.keyframe_insert(p, frame=f, group="Mecanica")
+                        o.keyframe_insert(p, frame=f, group="Mechanics")
         finally:
             solver.WRAP_ANGLES = True
         for o in objs:
@@ -599,14 +598,14 @@ class MECH_OT_bake(bpy.types.Operator):
                         for kp in fc.keyframe_points:
                             kp.interpolation = 'LINEAR'
         scene.frame_set(cur)
-        self.report({'INFO'}, "Bake concluído (%d objetos). Simulação ao vivo desligada." % len(objs))
+        self.report({'INFO'}, tr("Bake finished (%d objects). Live simulation turned off.") % len(objs))
         return {'FINISHED'}
 
 
 class MECH_OT_clear_bake(bpy.types.Operator):
-    """Apaga os keyframes de transformação das peças mecânicas e volta ao repouso"""
+    """Deletes the transform keyframes of the mechanical parts and returns to rest"""
     bl_idname = "mech.clear_bake"
-    bl_label = "Apagar bake"
+    bl_label = "Clear Bake"
     bl_options = {'REGISTER', 'UNDO'}
 
     def execute(self, context):
@@ -616,17 +615,31 @@ class MECH_OT_clear_bake(bpy.types.Operator):
         return {'FINISHED'}
 
 
+class MECH_OT_fix_old_meshes(bpy.types.Operator):
+    """Rebuilds the splined shafts made with old versions of the add-on, whose last spline came out crooked. The other parts stay as they are"""
+    bl_idname = "mech.fix_old_meshes"
+    bl_label = "Repair Old Meshes"
+    bl_options = {'REGISTER', 'UNDO'}
+
+    def execute(self, context):
+        fixed = generate.fix_old_meshes()
+        if fixed:
+            self.report({'INFO'}, tr("%d mesh(es) repaired") % len(fixed))
+        else:
+            self.report({'INFO'}, tr("No mesh needs repair"))
+        return {'FINISHED'}
+
+
 class MECH_OT_demo(bpy.types.Operator):
-    """Monta uma cena de demonstração: trem de engrenagens, coroa interna, cremalheira,
-    biela-manivela e um bloco empurrado por contato"""
+    """Builds a demonstration scene: gear train, internal ring gear, rack, crank-slider and a block pushed by contact"""
     bl_idname = "mech.demo"
-    bl_label = "Criar cena de exemplo"
+    bl_label = "Create Example Scene"
     bl_options = {'REGISTER', 'UNDO'}
 
     def execute(self, context):
         scene = context.scene
         scene.mech.enabled = False
-        coll = bpy.data.collections.new("Mecanica_Exemplo")
+        coll = bpy.data.collections.new("Mechanics_Example")
         scene.collection.children.link(coll)
         layer_coll = context.view_layer.layer_collection.children[coll.name]
         context.view_layer.active_layer_collection = layer_coll
@@ -644,7 +657,7 @@ class MECH_OT_demo(bpy.types.Operator):
 
         # trem de engrenagens: motor -> intermediária -> saída
         motor = gear(24, Vector((0, 0, 0)))
-        motor.name = "Motor_24d"
+        motor.name = "Motor_24t"
         motor.mech.is_motor = True
         motor.mech.speed = 8.0
         idler = gear(12, Vector((0, 0, 0)))
@@ -665,7 +678,7 @@ class MECH_OT_demo(bpy.types.Operator):
 
         # coroa interna com satélite, acionada pelo motor via correia
         ring = gear(48, Vector((-6, 0, 0)), internal=True)
-        ring.name = "Coroa_48d"
+        ring.name = "Ring_48t"
         sat = gear(16, Vector((-6, 0, 0)))
         sel([ring, sat], ring)
         bpy.ops.mech.mesh_with_active(angle=math.radians(45))
@@ -675,19 +688,19 @@ class MECH_OT_demo(bpy.types.Operator):
         scene.cursor.location = motor.matrix_world.translation + Vector((0, 0, -0.5))
         bpy.ops.mesh.primitive_cylinder_add(radius=0.45, depth=0.15, location=scene.cursor.location)
         crank = context.active_object
-        crank.name = "Manivela"
+        crank.name = "Crank"
         crank.mech.role = 'ROTOR'
         new_link(scene, 'COAXIAL', motor, crank)
         base = crank.matrix_world.translation
         bpy.ops.mesh.primitive_cylinder_add(radius=0.2, depth=0.4, location=base + Vector((0, 1.6, 0)),
                                             rotation=(math.pi / 2, 0, 0))
         piston = context.active_object
-        piston.name = "Pistao"
+        piston.name = "Piston"
         piston.mech.role = 'SLIDER'
         piston.mech.axis = 'Z'          # o cilindro foi girado: seu Z local aponta para +Y do mundo
         bpy.ops.mesh.primitive_cube_add(size=1.0, location=base + Vector((0, 0.975, 0.12)))
         rod = context.active_object
-        rod.name = "Biela"
+        rod.name = "Connecting Rod"
         rod.scale = (0.08, 1.3, 0.05)
         rod.mech.role = 'ROD'
         context.view_layer.update()
@@ -702,7 +715,7 @@ class MECH_OT_demo(bpy.types.Operator):
         rack_end = rack.matrix_world @ Vector((rack.mech.rack_length / 2 + 0.3, -0.2, 0))
         bpy.ops.mesh.primitive_cube_add(size=0.4, location=rack_end)
         block = context.active_object
-        block.name = "Bloco_empurrado"
+        block.name = "Pushed_block"
         block.mech.role = 'SLIDER'
         block.mech.axis = 'X'
         solver.capture_rest(block)
@@ -716,12 +729,12 @@ class MECH_OT_demo(bpy.types.Operator):
             scene.frame_end = 240
         scene.frame_set(scene.frame_start)
         scene.mech.enabled = True
-        self.report({'INFO'}, "Exemplo criado. Aperte Play (barra de espaço).")
+        self.report({'INFO'}, tr("Example created. Press Play (spacebar)."))
         return {'FINISHED'}
 
 
 _classes = (
-    MECH_OT_demo,
+    MECH_OT_demo, MECH_OT_fix_old_meshes,
     MECH_OT_add_gear, MECH_OT_add_rack, MECH_OT_mesh_with_active, MECH_OT_detect,
     MECH_OT_add_link, MECH_OT_remove_link, MECH_OT_add_crank_markers,
     MECH_OT_capture_rest, MECH_OT_restore_rest, MECH_OT_refresh, MECH_OT_set_time_scale, MECH_OT_bake, MECH_OT_clear_bake,

@@ -6,10 +6,11 @@ import bpy
 from bpy.props import BoolProperty, EnumProperty, FloatProperty, IntProperty
 from mathutils import Matrix, Vector
 
-from . import generate, parts, solver
+from . import generate, loops, parts, solver
 from .operators import new_link, _find_link, _world_frame
 from .properties import AXIS_ITEMS, AXIS_SPACE_ITEMS
 from .solver import AXIS_VEC
+from .i18n import PROP_CTX, tr
 
 INLINE_ANGLES = {
     1: [0], 2: [0, 180], 3: [0, 120, 240], 4: [0, 180, 180, 0], 5: [0, 144, 288, 72, 216],
@@ -40,12 +41,12 @@ def _new_collection(context, name):
     return coll
 
 
-def make_bearing(context, coll, r_in, r_out, width, matrix_world, n_balls=0, name="Rolamento"):
+def make_bearing(context, coll, r_in, r_out, width, matrix_world, n_balls=0, name="Bearing"):
     """Cria rolamento de esferas: Empty raiz + anel interno (gira) + anel externo (fixo) + esferas/gaiola.
     Retorna (raiz, interno, externo, esferas)."""
-    me_i = bpy.data.meshes.new(name + "_Interno")
-    me_o = bpy.data.meshes.new(name + "_Externo")
-    me_b = bpy.data.meshes.new(name + "_Esferas")
+    me_i = bpy.data.meshes.new(name + "_Inner")
+    me_o = bpy.data.meshes.new(name + "_Outer")
+    me_b = bpy.data.meshes.new(name + "_Balls")
     n, gamma = parts.build_bearing(me_i, me_o, me_b, r_in, r_out, width, n_balls)
     root = _link_obj(coll, name)
     root.empty_display_type = 'CIRCLE'
@@ -75,7 +76,7 @@ def make_bearing(context, coll, r_in, r_out, width, matrix_world, n_balls=0, nam
     l = new_link(context.scene, 'BEARING', inner, balls)
     l.bearing_outer = outer
     l.bearing_ratio = gamma
-    l.name = name + " (esferas)"
+    l.name = name + " (balls)"
     return root, inner, outer, balls
 
 
@@ -182,13 +183,13 @@ def mount_bearing(context, shaft, root):
         if l.link_type in {'ATTACH', 'COAXIAL'} and (l.target in (root, inner)):
             scene.mech.links.remove(i)
     l = new_link(scene, 'ATTACH', shaft, root)
-    l.name = "%s no %s" % (root.name, shaft.name)
+    l.name = "%s on %s" % (root.name, shaft.name)
     l.attach_mode = 'CARRIER'
     context.view_layer.update()
     solver.capture_attach(l)
     if inner is not None and solver.dof_kind(shaft) == 'ROT':
         c = new_link(scene, 'COAXIAL', shaft, inner)
-        c.name = "%s gira com %s" % (inner.name, shaft.name)
+        c.name = "%s rotates with %s" % (inner.name, shaft.name)
     scene.mech.active_link = len(scene.mech.links) - 1
     return l
 
@@ -198,7 +199,7 @@ def attach(context, base, part):
     l = _find_link(context.scene, base, part)
     if l is None or l.link_type != 'ATTACH':
         l = new_link(context.scene, 'ATTACH', base, part)
-        l.name = "%s preso em %s" % (part.name, base.name)
+        l.name = "%s attached to %s" % (part.name, base.name)
     context.view_layer.update()
     solver.capture_attach(l)
     return l
@@ -464,7 +465,7 @@ def restore_user_ties(context, root, saved):
             o.matrix_parent_inverse = par.matrix_world.inverted()
             o.matrix_world = M
     if lost:
-        print("[Mecânica] %d conexão(ões) não puderam ser refeitas (a peça do motor não existe mais)" % lost)
+        print("[Mechanics] %d connection(s) could not be restored (the engine part no longer exists)" % lost)
     return lost
 
 
@@ -520,9 +521,9 @@ def build_engine(context, root):
 
     copt = crank_options(p, g)
     bal = balancer_layout(p, g, copt) if p.bal_on else None
-    me = bpy.data.meshes.new("Virabrequim")
+    me = bpy.data.meshes.new("Crankshaft")
     parts.build_crankshaft(me, throws, r, rj, rpin, wt, g['x_min'], g['x_max'], copt)
-    crank = new("Virabrequim", me, "crank")
+    crank = new("Crankshaft", me, "crank")
     place(crank, Matrix.Identity(4))
     crank.mech.axis = 'X'
     crank.mech.radius = rj
@@ -535,7 +536,7 @@ def build_engine(context, root):
 
     if p.counterweights:
         for i, (x, th, pl) in enumerate(throws):
-            me = bpy.data.meshes.new("Contrapeso_%d" % (i + 1))
+            me = bpy.data.meshes.new("Counterweight_%d" % (i + 1))
             xs_cw, t_cw = counterweight_places(p, x, pl, wt, rod_options(p, g)['big_w'])
             parts.build_counterweight(me, xs_cw, th, _auto(p.cw_r, r + rpin * 0.35), t_cw, p.cw_span)
             cw = new(me.name, me, "cw_%d" % (i + 1))
@@ -552,12 +553,12 @@ def build_engine(context, root):
         P = Vector((x, 0, 0)) + p_yz
         S = Vector((x, 0, 0)) + d * s
         n = j + 1
-        marker = new("Moente_%d" % n, None, "pin_%d" % n)
+        marker = new("Crankpin_%d" % n, None, "pin_%d" % n)
         marker.empty_display_type = 'SPHERE'
         marker.empty_display_size = rpin * 0.6
         place(marker, Matrix.Translation(P), crank)
 
-        me = bpy.data.meshes.new("Pistao_%d" % n)
+        me = bpy.data.meshes.new("Piston_%d" % n)
         parts.build_piston(me, bore, wrist_r, opt=piston_options(p), pin_len=p.pis_pin_len or None)
         piston = new(me.name, me, "piston_%d" % n)
         place(piston, Matrix.Translation(S) @ Matrix.Rotation(beta, 4, 'X'))
@@ -566,14 +567,14 @@ def build_engine(context, root):
         piston.mech.role = 'SLIDER'
 
         w = S - P
-        me = bpy.data.meshes.new("Biela_%d" % n)
+        me = bpy.data.meshes.new("Rod_%d" % n)
         parts.build_rod(me, w.length, rpin, wrist_r, rod_w, rod_options(p, g))
         rod = new(me.name, me, "rod_%d" % n)
         place(rod, Matrix.Translation(P) @ Matrix.Rotation(math.atan2(-w.y, w.z), 4, 'X'))
         rod.mech.role = 'ROD'
 
         if p.liners:
-            me = bpy.data.meshes.new("Camisa_%d" % n)
+            me = bpy.data.meshes.new("Liner_%d" % n)
             parts.build_liner(me, bore / 2, bore / 2 * 1.12, L - r - bore * 0.05, L + r + bore * 0.55)
             liner = new(me.name, me, "liner_%d" % n)
             place(liner, Matrix.Translation((x, 0, 0)) @ Matrix.Rotation(beta, 4, 'X'))
@@ -584,7 +585,7 @@ def build_engine(context, root):
         for o in (piston, rod):
             solver.capture_rest(o)
         l = new_link(scene, 'CRANK', crank, piston)
-        l.name = "Cilindro %d" % n
+        l.name = "Cylinder %d" % n
         l.pin_object = marker
         l.rod = rod
         l.rod_length = 0.0
@@ -594,7 +595,7 @@ def build_engine(context, root):
         for k, xb in enumerate((g['x_min'] + width / 2 + g['jl'] * 0.1, g['x_max'] - width / 2 - g['jl'] * 0.1)):
             M = T @ Matrix.Translation((xb, 0, 0)) @ Matrix.Rotation(math.pi / 2, 4, 'Y')
             broot, inner, outer, balls = make_bearing(context, coll, rj, rj * 2.0, width, M,
-                                                      name="Rolamento_mancal_%d" % (k + 1))
+                                                      name="Main_bearing_%d" % (k + 1))
             for o, part in ((broot, "root"), (inner, "inner"), (outer, "outer"), (balls, "balls")):
                 if o is None:
                     continue
@@ -605,9 +606,9 @@ def build_engine(context, root):
             context.view_layer.update()
             mount_bearing(context, crank, broot)
     if bal is not None:
-        me = bpy.data.meshes.new("Balanceiro")
+        me = bpy.data.meshes.new("Balancer Shaft")
         me[generate.GEN_FLAG] = True
-        bo = new("Balanceiro", me, "balancer")
+        bo = new("Balancer Shaft", me, "balancer")
         m = bo.mech
         generate._busy.add(bo.name)
         try:
@@ -645,31 +646,31 @@ def build_engine(context, root):
                 generate.regenerate(go, force=True)
                 place(go, local)
                 return go
-            cg = gear_part("Engrenagem_balanceiro_virabrequim", "bal_gear_crank",
+            cg = gear_part("Balancer_gear_crankshaft", "bal_gear_crank",
                            Matrix.Translation((bal['gear_x'], 0, 0)) @ parts._X_FROM_Z @
                            Matrix.Rotation(bal['crank_gear_rot'], 4, 'Z'), bal['nose_r'])
-            bg = gear_part("Engrenagem_balanceiro", "bal_gear_bal",
+            bg = gear_part("Balancer_gear", "bal_gear_bal",
                            bal['matrix'] @ Matrix.Translation((0, 0, bal['gear_pos'])) @
                            Matrix.Rotation(bal['bal_gear_rot'], 4, 'Z'), bal['props']['bal_shaft_r'])
             context.view_layer.update()
             for go in (cg, bg):
                 solver.capture_rest(go)
             l = new_link(scene, 'COAXIAL', crank, cg)
-            l.name = "Engrenagem do balanceiro no virabrequim"
+            l.name = "Balancer gear on the crankshaft"
             l = new_link(scene, 'GEAR', cg, bg)
-            l.name = "Engrenagens do balanceiro"
+            l.name = "Balancer gears"
             l = new_link(scene, 'COAXIAL', bg, bo)
-            l.name = "Balanceiro na engrenagem"
+            l.name = "Balancer on the gear"
         else:
             l = new_link(scene, 'RATIO', crank, bo)
-            l.name = "Balanceiro (1:1 ao contrário)"
+            l.name = "Balancer (1:1 reversed)"
             l.ratio = -1.0 if bal['opposite'] else 1.0
         shaft = p.bal_shaft_obj
         if shaft is not None and shaft.name in scene.objects and shaft.get(ENGINE_TAG) != root.name:
             place_user_shaft(context, root, bo, shaft, p.bal_shaft_off)
             bo.mech.bal_hide_shaft = True
             l = new_link(scene, 'COAXIAL', bo, shaft)
-            l.name = "Eixo escolhido no balanceiro"
+            l.name = "Chosen shaft on the balancer"
     if getattr(p, "vt_on", False):
         from . import valvetrain
         try:
@@ -772,7 +773,7 @@ def _restore_selection(context, root, keys):
             vl.objects.active = act
             act.select_set(True)
     except Exception as e:
-        print("[Mecânica] seleção depois de refazer o motor:", e)
+        print("[Mechanics] selection after rebuilding the engine:", e)
 
 
 def place_user_shaft(context, root, bo, shaft, offset=0.0):
@@ -805,6 +806,33 @@ def place_user_shaft(context, root, bo, shaft, offset=0.0):
     solver.capture_rest(shaft)
 
 
+# nomes (em português) das peças de motores antigos, de quando ainda não havia a chave ENGINE_KEY
+_LEGACY_NAMES = (("Virabrequim", "crank"), ("Contrapeso_", "cw_"), ("Moente_", "pin_"), ("Pistao_", "piston_"),
+                 ("Biela_", "rod_"), ("Camisa_", "liner_"))
+
+
+def _name_key(o):
+    k = o.get(ENGINE_KEY)
+    if k:
+        return k
+    base = o.name.split(".")[0]
+    for old, key in _LEGACY_NAMES:
+        if base.startswith(old):
+            return key + base[len(old):] if key.endswith("_") else key
+    return None
+
+
+def _keep_part_names(root, names):
+    """As peças refeitas ficam com o nome que já tinham no projeto (inclusive os nomes em português
+    de projetos antigos e os que o usuário trocou)."""
+    for o in bpy.data.objects:
+        if o.get(ENGINE_TAG) == root.name:
+            name = names.get(_name_key(o))
+            if name and o.name != name:
+                loops._cache.pop(name, None)
+                o.name = name
+
+
 def rebuild_engine(context, root):
     scene = context.scene
     sel_keys = _selection_keys(context, root)
@@ -829,8 +857,10 @@ def rebuild_engine(context, root):
         for o in bpy.data.objects:
             if o.get(ENGINE_TAG) == root.name and o.get(ENGINE_KEY) == "balancer":
                 bal_saved = {k: getattr(o.mech, k) for k in BAL_USER_KEYS}
+        names = {_name_key(o): o.name for o in bpy.data.objects if o.get(ENGINE_TAG) == root.name}
         clear_engine(context, root)
         crank = build_engine(context, root)
+        _keep_part_names(root, names)
         if bal_saved:
             for o in bpy.data.objects:
                 if o.get(ENGINE_TAG) == root.name and o.get(ENGINE_KEY) == "balancer":
@@ -892,14 +922,14 @@ def _run_rebuilds():
             try:
                 rebuild_engine(bpy.context, root)
             except Exception as e:
-                print("[Mecânica] erro ao refazer o motor:", e)
+                print("[Mechanics] error rebuilding the engine:", e)
     return None
 
 
 def engine_rpm_changed(root):
     """Mudar a rotação só muda a velocidade do virabrequim (não refaz o motor)."""
     for o in bpy.data.objects:
-        if o.get(ENGINE_TAG) == root.name and o.get(ENGINE_KEY, "crank" if o.name.startswith("Virabrequim") else "") == "crank":
+        if o.get(ENGINE_TAG) == root.name and o.get(ENGINE_KEY, "crank" if o.name.startswith(("Crankshaft", "Virabrequim")) else "") == "crank":
             if abs(o.mech.speed - root.mech_engine.rpm) > 1e-12:
                 o.mech.speed = root.mech_engine.rpm
     solver.invalidate()
@@ -926,8 +956,8 @@ ENGINE_KEYS = ("cylinders", "layout_type", "bank_angle", "bore", "stroke", "rod_
 def create_engine(context, params, location=None):
     """Cria o Empty 'Motor' com os parâmetros e gera as peças. Retorna a raiz."""
     scene = context.scene
-    coll = _new_collection(context, "Motor")
-    root = _link_obj(coll, "Motor")
+    coll = _new_collection(context, "Engine")
+    root = _link_obj(coll, "Engine")
     root.empty_display_type = 'ARROWS'
     root.empty_display_size = params.get("bore", 0.8)
     root.location = scene.cursor.location if location is None else location
@@ -945,28 +975,27 @@ def create_engine(context, params, location=None):
 
 
 class MECH_OT_add_engine(bpy.types.Operator):
-    """Cria um motor procedural começando com 1 cilindro. Depois, no painel Motor,
-    adicione/remova cilindros e mude disposição e medidas: o motor se refaz sozinho"""
+    """Creates a procedural engine starting with 1 cylinder. Then, in the Engine panel, add/remove cylinders and change layout and dimensions: the engine rebuilds itself"""
     bl_idname = "mech.add_engine"
-    bl_label = "Adicionar motor (virabrequim)"
+    bl_label = "Add Engine (crankshaft)"
     bl_options = {'REGISTER', 'UNDO'}
 
-    cylinders: IntProperty(name="Cilindros", default=1, min=1, max=16)
-    layout_type: EnumProperty(name="Disposição", items=[
-        ('INLINE', "Em linha", ""), ('V', "Em V", ""), ('BOXER', "Boxer (contrapostos)", "")], default='INLINE')
-    bank_angle: FloatProperty(name="Ângulo do V", default=math.radians(90), min=math.radians(10),
+    cylinders: IntProperty(name="Cylinders", default=1, min=1, max=16)
+    layout_type: EnumProperty(name="Layout", items=[
+        ('INLINE', "Inline", ""), ('V', "V", ""), ('BOXER', "Boxer (opposed)", "")], default='INLINE', **PROP_CTX)
+    bank_angle: FloatProperty(name="V Angle", default=math.radians(90), min=math.radians(10),
                               max=math.radians(170), subtype='ANGLE')
-    bore: FloatProperty(name="Diâmetro do pistão", default=0.8, min=0.01, unit='LENGTH')
-    stroke: FloatProperty(name="Curso", default=0.8, min=0.01, unit='LENGTH')
-    rod_length: FloatProperty(name="Comprimento da biela", default=1.5, min=0.01, unit='LENGTH')
-    rpm: FloatProperty(name="Rotação (RPM)", default=120.0)
-    counterweights: BoolProperty(name="Contrapesos", default=True)
-    liners: BoolProperty(name="Camisas dos cilindros (fixas)", default=True)
-    bearings: BoolProperty(name="Rolamentos nos mancais", default=True)
+    bore: FloatProperty(name="Piston Diameter", default=0.8, min=0.01, unit='LENGTH')
+    stroke: FloatProperty(name="Piston Stroke", default=0.8, min=0.01, unit='LENGTH', **PROP_CTX)
+    rod_length: FloatProperty(name="Connecting Rod Length", default=1.5, min=0.01, unit='LENGTH')
+    rpm: FloatProperty(name="Rotation (RPM)", default=120.0)
+    counterweights: BoolProperty(name="Counterweights", default=True)
+    liners: BoolProperty(name="Cylinder Liners (fixed)", default=True)
+    bearings: BoolProperty(name="Main Bearings", default=True)
 
     def execute(self, context):
         if self.rod_length <= self.stroke / 2 * 1.2:
-            self.report({'ERROR'}, "A biela precisa ser bem maior que o raio da manivela (curso/2)")
+            self.report({'ERROR'}, tr("The connecting rod must be much longer than the crank radius (stroke/2)"))
             return {'CANCELLED'}
         scene = context.scene
         root = create_engine(context, {k: getattr(self, k) for k in ENGINE_KEYS})
@@ -976,14 +1005,14 @@ class MECH_OT_add_engine(bpy.types.Operator):
             o.select_set(False)
         root.select_set(True)
         context.view_layer.objects.active = root
-        self.report({'INFO'}, "Motor criado com %d cilindro(s). Use + / − no painel Motor." % self.cylinders)
+        self.report({'INFO'}, tr("Engine created with %d cylinder(s). Use + / − in the Engine panel.") % self.cylinders)
         return {'FINISHED'}
 
 
 class MECH_OT_engine_cylinders(bpy.types.Operator):
-    """Adiciona ou remove um cilindro do motor (o virabrequim e as peças são refeitos)"""
+    """Adds or removes an engine cylinder (the crankshaft and the parts are rebuilt)"""
     bl_idname = "mech.engine_cylinders"
-    bl_label = "Cilindros do motor"
+    bl_label = "Engine Cylinders"
     bl_options = {'REGISTER', 'UNDO'}
 
     delta: IntProperty(default=1)
@@ -1010,14 +1039,14 @@ class MECH_OT_engine_cylinders(bpy.types.Operator):
             o.select_set(False)
         root.select_set(True)
         context.view_layer.objects.active = root
-        self.report({'INFO'}, "Motor com %d cilindro(s)" % n)
+        self.report({'INFO'}, tr("Engine with %d cylinder(s)") % n)
         return {'FINISHED'}
 
 
 class MECH_OT_engine_rebuild(bpy.types.Operator):
-    """Refaz o motor com os parâmetros atuais"""
+    """Rebuilds the engine with the current parameters"""
     bl_idname = "mech.engine_rebuild"
-    bl_label = "Refazer motor"
+    bl_label = "Rebuild Engine"
     bl_options = {'REGISTER', 'UNDO'}
 
     @classmethod
@@ -1034,23 +1063,22 @@ class MECH_OT_engine_rebuild(bpy.types.Operator):
 # ------------------------------------------------------------------ rolamento / eixo
 
 class MECH_OT_add_bearing(bpy.types.Operator):
-    """Cria um rolamento de esferas: anel interno, anel externo (fixo) e esferas com gaiola
-    girando na velocidade correta"""
+    """Creates a ball bearing: inner ring, outer ring (fixed) and balls with a cage rotating at the correct speed"""
     bl_idname = "mech.add_bearing"
-    bl_label = "Adicionar rolamento"
+    bl_label = "Add Bearing"
     bl_options = {'REGISTER', 'UNDO'}
 
-    r_in: FloatProperty(name="Raio do furo (eixo)", default=0.1, min=0.001, unit='LENGTH')
-    r_out: FloatProperty(name="Raio externo", default=0.22, min=0.002, unit='LENGTH')
-    width: FloatProperty(name="Largura", default=0.08, min=0.001, unit='LENGTH')
-    n_balls: IntProperty(name="Esferas (0 = auto)", default=0, min=0, max=60)
+    r_in: FloatProperty(name="Bore Radius (shaft)", default=0.1, min=0.001, unit='LENGTH')
+    r_out: FloatProperty(name="Outer Radius", default=0.22, min=0.002, unit='LENGTH')
+    width: FloatProperty(name="Width", default=0.08, min=0.001, unit='LENGTH')
+    n_balls: IntProperty(name="Balls (0 = auto)", default=0, min=0, max=60)
 
     def invoke(self, context, event):
         return context.window_manager.invoke_props_dialog(self)
 
     def execute(self, context):
         if self.r_out <= self.r_in * 1.15:
-            self.report({'ERROR'}, "O raio externo precisa ser maior que o do furo")
+            self.report({'ERROR'}, tr("The outer radius must be larger than the bore radius"))
             return {'CANCELLED'}
         with _PauseSim(context.scene):
             root, inner, outer, balls = make_bearing(
@@ -1065,23 +1093,23 @@ class MECH_OT_add_bearing(bpy.types.Operator):
 
 
 class MECH_OT_add_shaft(bpy.types.Operator):
-    """Cria um eixo (cilindro) que gira ou fica fixo"""
+    """Creates a shaft (cylinder) that rotates or stays fixed"""
     bl_idname = "mech.add_shaft"
-    bl_label = "Adicionar eixo"
+    bl_label = "Add Shaft"
     bl_options = {'REGISTER', 'UNDO'}
 
-    radius: FloatProperty(name="Raio", default=0.1, min=0.001, unit='LENGTH')
-    length: FloatProperty(name="Comprimento", default=2.0, min=0.001, unit='LENGTH')
-    axis: EnumProperty(name="Eixo", items=AXIS_ITEMS, default='Z')
-    fixed: BoolProperty(name="Eixo fixo (não gira)", default=False)
-    motor: BoolProperty(name="É motor", default=False)
+    radius: FloatProperty(name="Radius", default=0.1, min=0.001, unit='LENGTH')
+    length: FloatProperty(name="Length", default=2.0, min=0.001, unit='LENGTH')
+    axis: EnumProperty(name="Axis", items=AXIS_ITEMS, default='Z', **PROP_CTX)
+    fixed: BoolProperty(name="Fixed Shaft (does not rotate)", default=False)
+    motor: BoolProperty(name="Is a Motor", default=False)
     rpm: FloatProperty(name="RPM", default=30.0)
 
     def invoke(self, context, event):
         return context.window_manager.invoke_props_dialog(self)
 
     def execute(self, context):
-        me = bpy.data.meshes.new("Eixo_fixo" if self.fixed else "Eixo")
+        me = bpy.data.meshes.new("Fixed_shaft" if self.fixed else "Shaft")
         parts.build_shaft(me, self.radius, self.length, self.axis)
         obj = bpy.data.objects.new(me.name, me)
         context.collection.objects.link(obj)
@@ -1112,10 +1140,9 @@ class MECH_OT_add_shaft(bpy.types.Operator):
 # ------------------------------------------------------------------ prender
 
 class MECH_OT_attach(bpy.types.Operator):
-    """Prende as peças selecionadas na peça ATIVA: elas passam a acompanhar todo o movimento dela
-    (como se estivessem parafusadas). Clique por último na peça base"""
+    """Attaches the selected parts to the ACTIVE part: they follow all of its motion (as if they were bolted to it). Click the base part last"""
     bl_idname = "mech.attach"
-    bl_label = "Prender selecionadas na ativa"
+    bl_label = "Attach Selected to Active"
     bl_options = {'REGISTER', 'UNDO'}
 
     @classmethod
@@ -1138,14 +1165,14 @@ class MECH_OT_attach(bpy.types.Operator):
                     attach(context, base, o)
                 n += 1
         solver.invalidate()
-        self.report({'INFO'}, "%d peça(s) presa(s) em %s" % (n, base.name))
+        self.report({'INFO'}, tr("%d part(s) attached to %s") % (n, base.name))
         return {'FINISHED'}
 
 
 class MECH_OT_detach(bpy.types.Operator):
-    """Solta a peça ativa: remove as conexões 'Prender' em que ela é o alvo"""
+    """Detaches the active part: removes the 'Attach' connections in which it is the target"""
     bl_idname = "mech.detach"
-    bl_label = "Soltar peça"
+    bl_label = "Detach Part"
     bl_options = {'REGISTER', 'UNDO'}
 
     def execute(self, context):
@@ -1169,15 +1196,13 @@ class MECH_OT_detach(bpy.types.Operator):
 
 
 class MECH_OT_bearing_to_shaft(bpy.types.Operator):
-    """Encaixa os rolamentos selecionados no eixo ATIVO: alinha, centraliza na linha do eixo
-    (mantendo a posição ao longo dele), ajusta o furo ao diâmetro do eixo e monta
-    (o rolamento acompanha o eixo, o anel interno gira com ele)"""
+    """Fits the selected bearings on the ACTIVE shaft: aligns, centers on the shaft line (keeping the position along it), fits the bore to the shaft diameter and mounts it (the bearing follows the shaft, the inner ring rotates with it)"""
     bl_idname = "mech.bearing_to_shaft"
-    bl_label = "Prender rolamento no eixo"
+    bl_label = "Attach Bearing to Shaft"
     bl_options = {'REGISTER', 'UNDO'}
 
-    fit_bore: BoolProperty(name="Ajustar furo ao eixo", default=True,
-                           description="Refaz o rolamento para o furo ter exatamente o raio do eixo")
+    fit_bore: BoolProperty(name="Fit Bore to the Shaft", default=True,
+                           description="Rebuilds the bearing so that its bore has exactly the shaft radius")
 
     @classmethod
     def poll(cls, context):
@@ -1193,7 +1218,7 @@ class MECH_OT_bearing_to_shaft(bpy.types.Operator):
             if r is not None and r is not shaft and r not in roots:
                 roots.append(r)
         if not roots:
-            self.report({'ERROR'}, "Selecione rolamento(s) criados pelo addon e, por último, o eixo")
+            self.report({'ERROR'}, tr("Select bearing(s) created by the add-on and, last, the shaft"))
             return {'CANCELLED'}
         if shaft.mech.role != 'NONE':
             c, a, _, _ = _world_frame(shaft)
@@ -1220,31 +1245,30 @@ class MECH_OT_bearing_to_shaft(bpy.types.Operator):
                         solver.capture_rest(o)
                 mount_bearing(context, shaft, root)
         solver.invalidate()
-        self.report({'INFO'}, "%d rolamento(s) montado(s) em %s%s" % (
-            len(roots), shaft.name, " (furo ajustado: raio %.4g)" % radius if radius else ""))
+        self.report({'INFO'}, tr("%d bearing(s) mounted on %s%s") % (
+            len(roots), shaft.name, tr(" (bore adjusted: radius %.4g)") % radius if radius else ""))
         return {'FINISHED'}
 
 
 # ------------------------------------------------------------------ restringir movimento
 
 class MECH_OT_restrict(bpy.types.Operator):
-    """Restringe as peças selecionadas a um único movimento: girar OU deslizar em X, Y ou Z"""
+    """Restricts the selected parts to a single motion: rotate OR slide on X, Y or Z"""
     bl_idname = "mech.restrict"
-    bl_label = "Restringir movimento"
+    bl_label = "Restrict Motion"
     bl_options = {'REGISTER', 'UNDO'}
 
-    motion: EnumProperty(name="Movimento", items=[
-        ('ROT', "Girar", "Só pode girar em torno do eixo"),
-        ('LIN', "Deslizar", "Só pode deslizar ao longo do eixo"),
-    ], default='LIN')
-    axis: EnumProperty(name="Eixo", items=AXIS_ITEMS, default='X')
-    space: EnumProperty(name="Espaço", items=AXIS_SPACE_ITEMS, default='WORLD')
-    drag: BoolProperty(name="Mover com o mouse (G / R)", default=True,
-                       description="A peça vira motor do tipo 'Arrastar': você move com G ou R "
-                                   "e ela só anda no eixo escolhido, levando o mecanismo junto")
-    use_limits: BoolProperty(name="Limitar curso", default=False)
-    limit_min: FloatProperty(name="Mín", default=-1.0)
-    limit_max: FloatProperty(name="Máx", default=1.0)
+    motion: EnumProperty(name="Motion", items=[
+        ('ROT', "Rotate", "Can only rotate around the axis"),
+        ('LIN', "Slide", "Can only slide along the axis"),
+    ], default='LIN', **PROP_CTX)
+    axis: EnumProperty(name="Axis", items=AXIS_ITEMS, default='X', **PROP_CTX)
+    space: EnumProperty(name="Space", items=AXIS_SPACE_ITEMS, default='WORLD')
+    drag: BoolProperty(name="Move with the Mouse (G / R)", default=True,
+                       description="The part becomes a 'Drag' motor: you move it with G or R and it only travels along the chosen axis, carrying the mechanism with it")
+    use_limits: BoolProperty(name="Limit Travel", default=False)
+    limit_min: FloatProperty(name="Min", default=-1.0, **PROP_CTX)
+    limit_max: FloatProperty(name="Max", default=1.0, **PROP_CTX)
 
     def execute(self, context):
         n = 0
@@ -1269,8 +1293,8 @@ class MECH_OT_restrict(bpy.types.Operator):
         solver.invalidate()
         if self.drag and not context.scene.mech.enabled:
             context.scene.mech.enabled = True
-        self.report({'INFO'}, "%d peça(s) restrita(s) a %s em %s" % (
-            n, "girar" if self.motion == 'ROT' else "deslizar", self.axis))
+        self.report({'INFO'}, tr("%d part(s) restricted to %s on %s") % (
+            n, tr("rotate") if self.motion == 'ROT' else tr("slide"), self.axis))
         return {'FINISHED'}
 
 

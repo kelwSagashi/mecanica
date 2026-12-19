@@ -16,6 +16,7 @@ from bpy.app.handlers import persistent
 from mathutils import Vector
 
 from . import gears, solver
+from .i18n import tr
 
 _cache = {}        # nome do laço -> dict(sig, topo, path)
 _last_q = {}
@@ -53,7 +54,7 @@ def wheel_params(loop, lw):
             R = gears.sprocket_pitch_radius(m.teeth, p) * scale
             lam = m.teeth * p / (2 * math.pi) * scale
             if abs(m.spr_pitch - p) > 1e-6 * max(p, 1e-9):
-                note = "%s: passo da roda (%.4g) diferente do da corrente (%.4g)" % (o.name, m.spr_pitch, p)
+                note = tr("%s: wheel pitch (%.4g) different from the chain pitch (%.4g)") % (o.name, m.spr_pitch, p)
         else:
             R = solver.pitch_radius(o) * scale
             lam = R
@@ -64,11 +65,11 @@ def wheel_params(loop, lw):
             if lm.bt_profile == 'TIMING' and m.pl_profile == 'TIMING':
                 lam = m.teeth * lm.bt_pitch / (2 * math.pi) * scale
                 if abs(m.pl_pitch - lm.bt_pitch) > 1e-6:
-                    note = "%s: passo da polia diferente do da correia" % o.name
+                    note = tr("%s: pulley pitch different from the belt pitch") % o.name
             else:
                 lam = R
             if (lm.bt_profile == 'TIMING') != (m.pl_profile == 'TIMING') and m.pl_profile != 'FLAT':
-                note = note or "%s: perfil da polia não combina com a correia" % o.name
+                note = note or tr("%s: pulley profile does not match the belt") % o.name
         else:
             R = solver.pitch_radius(o) * scale + off
             lam = R
@@ -118,9 +119,9 @@ def compute_path(loop):
         C = o.matrix_world.translation
         v = C - C0
         if abs(v.dot(n)) > max(0.05 * R, 1e-4):
-            notes.append("%s fora do plano (%.3g)" % (o.name, v.dot(n)))
+            notes.append(tr("%s out of plane (%.3g)") % (o.name, v.dot(n)))
         if abs(wheel_axis(o).dot(n)) < 0.995:
-            notes.append("%s com eixo não paralelo" % o.name)
+            notes.append(tr("%s with non-parallel axis") % o.name)
         sgn = -1.0 if lw.inside else 1.0
         circles.append(dict(obj=o, c=(v.dot(e1), v.dot(e2)), r=sgn * R, lam=lam, sgn=sgn))
     return _path_from_circles(loop, circles, n, e1, e2, O, notes, wheels)
@@ -139,9 +140,9 @@ def _free_path(loop, wheels):
     L = max(lm.loop_free_len, 1e-4)
     circles = [dict(obj=None, c=(-L / 2.0, 0.0), r=R, lam=R, sgn=1.0),
                dict(obj=None, c=(L / 2.0, 0.0), r=R, lam=R, sgn=1.0)]
-    note = "solta: selecione as rodas e a corrente/correia e clique em 'Ligar peças selecionadas'"
+    note = tr("loose: select the wheels and the chain/belt and click 'Link Selected Parts'")
     if wheels:
-        note = "só 1 roda (%s): ligue pelo menos mais uma" % wheels[0].obj.name
+        note = tr("only 1 wheel (%s): link at least one more") % wheels[0].obj.name
     return _path_from_circles(loop, circles, n, e1, e2, O, [note], [], free=True)
 
 
@@ -155,12 +156,12 @@ def _path_from_circles(loop, circles, n, e1, e2, O, notes, wheels, free=False):
         dx, dy = b["c"][0] - a["c"][0], b["c"][1] - a["c"][1]
         L = math.hypot(dx, dy)
         if L < 1e-9:
-            raise LoopError("%s e %s estão no mesmo lugar" % (a["obj"].name, b["obj"].name))
+            raise LoopError(tr("%s and %s are in the same place") % (a["obj"].name, b["obj"].name))
         ux, uy = dx / L, dy / L
         vx, vy = -uy, ux
         al = (a["r"] - b["r"]) / L
         if abs(al) >= 1.0:
-            raise LoopError("%s e %s se sobrepõem (sem tangente)" % (a["obj"].name, b["obj"].name))
+            raise LoopError(tr("%s and %s overlap (no tangent)") % (a["obj"].name, b["obj"].name))
         be = -math.sqrt(1.0 - al * al)
         nx, ny = al * ux + be * vx, al * uy + be * vy
         p1 = (a["c"][0] + a["r"] * nx, a["c"][1] + a["r"] * ny)
@@ -529,14 +530,14 @@ def _sync_links(scene, loop, path):
     want = {}
     notes = []
     if solver.dof_kind(ref) != 'ROT':
-        notes.append("%s não gira (tipo de peça): sem conexões" % ref.name)
+        notes.append(tr("%s does not rotate (part type): no connections") % ref.name)
     else:
         for i, c in enumerate(circles[1:], 1):
             o = c["obj"]
             if o is ref or o.name in want:
                 continue
             if solver.dof_kind(o) != 'ROT':
-                notes.append("%s não gira: não recebe movimento" % o.name)
+                notes.append(tr("%s does not rotate: it receives no motion") % o.name)
                 continue
             lam = path["segs"][2 * i]["lam_eff"]
             ratio = wheel_axis(o).dot(n) * c["sgn"] * sg0 * lam0 / lam
@@ -691,16 +692,16 @@ def update_loop(loop, rebuild=False, scene=None):
             else:
                 _drop_links(scene, loop)
             _busy = True
-            status = ("%d elos" % path["count"]) if lm.loop_kind == 'CHAIN' else \
-                ("%d dentes" % path["count"] if path["count"] else "correia")
-            status += "  ·  comprimento %.4g" % path["true_len"]
+            status = (tr("%d links") % path["count"]) if lm.loop_kind == 'CHAIN' else \
+                (tr("%d teeth") % path["count"] if path["count"] else tr("belt"))
+            status += tr("  ·  length %.4g") % path["true_len"]
             if notes:
                 status += "  ·  " + "; ".join(notes)
             if lm.loop_status != status:
                 lm.loop_status = status
             cache["sig"] = sig
     except Exception as e:
-        print("[Mecânica] erro ao atualizar %s: %s" % (loop.name, e))
+        print("[Mechanics] error updating %s: %s" % (loop.name, e))
         import traceback
         traceback.print_exc()
     finally:

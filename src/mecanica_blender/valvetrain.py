@@ -13,6 +13,7 @@ import bpy
 from mathutils import Matrix, Vector
 
 from . import solver
+from .i18n import tr
 
 
 # ------------------------------------------------------------------ perfil
@@ -269,24 +270,24 @@ def do_rocker_link(fe, l):
     """Balancim gira conforme a válvula: ângulo = deslocamento da válvula × k (k vem da montagem)."""
     s, t = l.source, l.target
     if solver.dof_kind(s) != 'LIN' or solver.dof_kind(t) != 'ROT':
-        solver._status(fe, l, "Origem = válvula (desliza), alvo = balancim (gira)")
+        solver._status(fe, l, "Source = valve (slides), target = rocker arm (rotates)")
         return
     k = l.get("rk_k")
     if k is None:
         k = 1.0 / max(t.mech.rk_arm_b, 1e-4)
     a = -fe.q.get(s.name, 0.0) * k * l.ratio
     fe.set_q(t, a)
-    solver._status(fe, l, "Balancim %.1f°" % math.degrees(a))
+    solver._status(fe, l, tr("Rocker %.1f°") % math.degrees(a))
 
 
 def do_cam_link(fe, l):
     s, t = l.source, l.target
     m = s.mech
     if m.gen_kind != 'CAMSHAFT' or not len(m.cam_lobes):
-        solver._status(fe, l, "A origem precisa ser um eixo de comando com ressaltos")
+        solver._status(fe, l, "The source must be a camshaft with lobes")
         return
     if solver.dof_kind(t) != 'LIN':
-        solver._status(fe, l, "O alvo precisa ser uma peça deslizante (válvula)")
+        solver._status(fe, l, "The target must be a sliding part (valve)")
         return
     k = min(max(l.drum_track, 0), len(m.cam_lobes) - 1)
     lb = m.cam_lobes[k]
@@ -306,7 +307,7 @@ def do_cam_link(fe, l):
         sgn = 1.0 if av.dot(to_cam) >= 0 else -1.0
     sc_t = solver._mean_scale(solver.parent_matrix(t, fe)) or 1.0
     fe.set_q(t, -sgn * lift / sc_t)
-    solver._status(fe, l, "Ressalto %d: %.2f mm" % (k + 1, lift * 1000))
+    solver._status(fe, l, tr("Lobe %d: %.2f mm") % (k + 1, lift * 1000))
 
 
 # ------------------------------------------------------------------ montagem no motor
@@ -434,7 +435,7 @@ def build_engine_valvetrain(context, root, p, g, new, place, crank):
                     P = X * vx + d * D['deck'] + e * sg * D['spread']
                     vals = dict(vl_head_r=hr, vl_head_t=hr * 0.16, vl_stem_r=stem_r, vl_stem_len=stem_len,
                                 vl_retainer=p.vt_springs, vl_spring=False, vl_bucket=(p.vt_type == 'DOHC'))
-                    name = "Valvula_%s_%d_%d" % ("adm" if kind == 'IN' else "esc", j + 1, k + 1)
+                    name = "Valve_%s_%d_%d" % ("in" if kind == 'IN' else "ex", j + 1, k + 1)
                     o = part('VALVE', name, "valve_%s_%d_%d" % (kind, j, k), vals,
                              Matrix.Translation(P) @ frame_z(a_v), 'SLIDER')
                     tipz = valve_tip_z(o.mech)
@@ -510,7 +511,7 @@ def build_engine_valvetrain(context, root, p, g, new, place, crank):
     pos_side = getattr(p, "vt_drive_side", 'NEG') == 'POS' and p.vt_drive != 'DIRECT'
     ends = (free_end, drive_end) if pos_side else (drive_end, free_end)
     for (bank_id, kind), cd in cams_made.items():
-        name = "Comando" + ({'IN': "_admissao", 'EX': "_escape"}.get(kind, "")) + \
+        name = "Camshaft" + ({'IN': "_intake", 'EX': "_exhaust"}.get(kind, "")) + \
             ("_%s" % bank_id if len(banks) > 1 else "")
         local = Matrix.Translation(cd['c']) @ parts._X_FROM_Z
         world = T @ local
@@ -533,7 +534,7 @@ def build_engine_valvetrain(context, root, p, g, new, place, crank):
                 peak = qI + p.vt_lsa if v['kind'] == 'IN' else qI - p.vt_lsa
                 psi = follower_angle(world, T @ v['contact'])
                 lb = m.cam_lobes.add()
-                lb.name = "%s cil. %d" % ("Adm." if v['kind'] == 'IN' else "Esc.", v['j'] + 1)
+                lb.name = "%s cyl. %d" % ("Int." if v['kind'] == 'IN' else "Exh.", v['j'] + 1)
                 lb.z = z
                 lb.angle = (psi - cam_dir * 0.5 * peak) % (2 * math.pi)
                 lb.lift = lift / v['ratio']
@@ -557,18 +558,18 @@ def build_engine_valvetrain(context, root, p, g, new, place, crank):
             z_seat = stem_len * 0.40
             sp_vals = dict(sp_r=stem_r * 2.8, sp_wire=max(stem_r * 0.55, 0.0006), sp_turns=6.0, sp_dead=0.75,
                            sp_target_z=retainer_z(vm), sp_free=retainer_z(vm) - z_seat)
-            spn = o.name.replace("Valvula", "Mola")
+            spn = o.name.replace("Valve", "Spring")
             so = part('SPRING', spn, "vt_spring_%s" % o.get("mech_engine_key"), sp_vals,
                       Matrix.Translation(v['P'] + v['a'] * z_seat) @ frame_z(v['a']), 'NONE')
             so.mech.sp_target = o
         if 'rk' in v:
-            rk = part('ROCKER', o.name.replace("Valvula", "Balancim"), "vt_rocker_%s" % o.get("mech_engine_key"),
+            rk = part('ROCKER', o.name.replace("Valve", "Rocker"), "vt_rocker_%s" % o.get("mech_engine_key"),
                       v['rk'], Matrix.Translation(v['pivot']) @ frame_z(X), 'ROTOR')
             v['rocker'] = rk
         if 'pushrod' in v:
             lo, hi = v['pushrod']
             axis = (lo - hi).normalized()                  # +Z da vareta aponta para o comando
-            pr = part('PUSHROD', o.name.replace("Valvula", "Vareta"), "vt_pushrod_%s" % o.get("mech_engine_key"),
+            pr = part('PUSHROD', o.name.replace("Valve", "Pushrod"), "vt_pushrod_%s" % o.get("mech_engine_key"),
                       dict(pr_len=(hi - lo).length, pr_r=max(stem_r * 0.9, 0.0015)),
                       Matrix.Translation(hi) @ frame_z(axis), 'SLIDER')
             v['pushrod_obj'] = pr
@@ -606,7 +607,7 @@ def build_engine_valvetrain(context, root, p, g, new, place, crank):
     if p.vt_drive == 'DIRECT' or not cams_list:
         for o in cams_list:
             l = new_link(scene, 'RATIO', crank, o)
-            l.name = "Comando (2:1) %s" % o.name
+            l.name = "Camshaft (2:1) %s" % o.name
             l.ratio = 0.5
         return
     _timing_drive(context, root, p, g, new, place, part, crank, cams_list)
@@ -645,7 +646,7 @@ def _timing_drive(context, root, p, g, new, place, part, crank, cams):
     gears_mode = p.vt_drive == 'GEARS'
     if gears_mode and (p.vt_type != 'OHV' or len(cams) != 1):
         gears_mode = False
-        root["mech_vt_note"] = "Engrenagens diretas só no OHV (um comando): usei corrente"
+        root["mech_vt_note"] = "Direct gears only with OHV (one camshaft): a chain was used"
     elif "mech_vt_note" in root:
         del root["mech_vt_note"]
 
@@ -667,17 +668,17 @@ def _timing_drive(context, root, p, g, new, place, part, crank, cams):
         c = (T.inverted() @ cams[0].matrix_world).translation
         dist = math.hypot(c.y, c.z)
         module = 2 * dist / (3 * dd['nt'])
-    cw = wheel("Roda_comando_virabrequim" if not gears_mode else "Engrenagem_comando_virabrequim",
+    cw = wheel("Timing_wheel_crankshaft" if not gears_mode else "Timing_gear_crankshaft",
                "vt_wheel_crank", dd['nt'], Matrix.Translation((x, 0, 0)) @ parts._X_FROM_Z, module)
     context.view_layer.update()
     solver.capture_rest(cw)
     l = new_link(scene, 'COAXIAL', crank, cw)
-    l.name = "Roda do comando no virabrequim"
+    l.name = "Timing wheel on the crankshaft"
     wheels = [cw]
     for k, c in enumerate(cams):
         cl = T.inverted() @ c.matrix_world
         cpos = cl.translation
-        o = wheel(("Roda_comando_%d" if not gears_mode else "Engrenagem_comando_%d") % (k + 1),
+        o = wheel(("Timing_wheel_%d" if not gears_mode else "Timing_gear_%d") % (k + 1),
                   "vt_wheel_cam_%d" % k, dd['nt'] * 2, Matrix.Translation((x, cpos.y, cpos.z)) @ parts._X_FROM_Z,
                   module)
         context.view_layer.update()
@@ -694,11 +695,11 @@ def _timing_drive(context, root, p, g, new, place, part, crank, cams):
             setattr(cm, prop, ext)
             c["mech_auto"] = dict(c.get("mech_auto", {}), **{prop: ext})
         l = new_link(scene, 'COAXIAL', o, c)
-        l.name = "Comando na roda %s" % o.name
+        l.name = "Camshaft on wheel %s" % o.name
         wheels.append(o)
     if gears_mode:
         l = new_link(scene, 'GEAR', cw, wheels[1])
-        l.name = "Engrenagens do comando"
+        l.name = "Timing gears"
         return
     ws = order_wheels(wheels, cw) if len(wheels) > 2 else wheels
     params = dict(ch_pitch=dd['pitch'], ch_roller=dd['roller'], ch_width=dd['width'], ch_style='BUSH') \
@@ -708,6 +709,6 @@ def _timing_drive(context, root, p, g, new, place, part, crank, cams):
                    matrix=T @ Matrix.Translation((x, 0, 0)))
     lp[ENGINE_TAG] = root.name
     lp[ENGINE_KEY] = "vt_loop"
-    lp.name = "Correia_comando" if dd['belt'] else "Corrente_comando"
+    lp.name = "Timing_belt" if dd['belt'] else "Timing_chain"
     _set_parent_keep(lp, root)
     loops.update_loop(lp, rebuild=True, scene=scene)

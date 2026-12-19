@@ -11,9 +11,10 @@ from mathutils import Matrix, Vector
 
 from . import solver
 from .solver import AXIS_VEC
+from .i18n import PROP_CTX, tr
 
 AXIS3 = [('X', "X", ""), ('Y', "Y", ""), ('Z', "Z", ""),
-         ('PIECE', "Eixo da peça", "O eixo de giro/deslizamento definido na peça")]
+         ('PIECE', "Part Axis", "The rotation/sliding axis defined on the part")]
 
 
 def _top_level(objs):
@@ -57,15 +58,14 @@ def _attach_children(scene):
 
 
 class MECH_OT_step(bpy.types.Operator):
-    """Move ou gira as peças selecionadas um passo (ajuste o tamanho do passo no painel Posicionar).
-    Peças com movimento restrito só andam no próprio eixo"""
+    """Moves or rotates the selected parts by one step (set the step size in the Positioning panel). Parts with restricted motion only move on their own axis"""
     bl_idname = "mech.step"
-    bl_label = "Passo"
+    bl_label = "Move One Step"
     bl_options = {'REGISTER', 'UNDO'}
 
-    mode: EnumProperty(name="Ação", items=[('MOVE', "Mover", ""), ('ROTATE', "Girar", "")], default='MOVE')
-    axis: EnumProperty(name="Eixo", items=AXIS3, default='X')
-    direction: IntProperty(name="Sentido", default=1, min=-1, max=1)
+    mode: EnumProperty(name="Action", items=[('MOVE', "Move", ""), ('ROTATE', "Rotate", "")], default='MOVE', **PROP_CTX)
+    axis: EnumProperty(name="Axis", items=AXIS3, default='X', **PROP_CTX)
+    direction: IntProperty(name="Direction (sign)", default=1, min=-1, max=1)
 
     @classmethod
     def poll(cls, context):
@@ -73,9 +73,9 @@ class MECH_OT_step(bpy.types.Operator):
 
     @classmethod
     def description(cls, context, props):
-        acao = "Move" if props.mode == 'MOVE' else "Gira"
-        eixo = "no eixo da peça" if props.axis == 'PIECE' else "em %s" % props.axis
-        return "%s um passo %s (%s)" % (acao, eixo, "+" if props.direction >= 0 else "-")
+        acao = tr("Moves") if props.mode == 'MOVE' else tr("Rotates")
+        eixo = tr("on the part axis") if props.axis == 'PIECE' else tr("on %s") % props.axis
+        return tr("%s one step %s (%s)") % (acao, eixo, "+" if props.direction >= 0 else "-")
 
     def execute(self, context):
         scene = context.scene
@@ -103,15 +103,14 @@ class MECH_OT_step(bpy.types.Operator):
                     a = piece_axis_world(o)
                     same_kind = (kind == 'ROT') == (self.mode == 'ROTATE')
                     if not same_kind or abs(a.dot(v)) < 0.9:
-                        warnings.append("%s só pode %s em %s" % (
-                            o.name, "girar" if kind == 'ROT' else "deslizar", m.axis))
+                        warnings.append(tr("%s can only %s on %s") % (
+                            o.name, tr("rotate") if kind == 'ROT' else tr("slide"), m.axis))
                         continue
                     q = st.drag_values.get(o.name, 0.0) + amount * (1 if a.dot(v) > 0 else -1)
                     st.drag_values[o.name] = solver.clamp_limits(o, q)
                     drag_changed = True
                     continue
-                warnings.append("%s faz parte do mecanismo: desligue a simulação (Voltar ao repouso) "
-                                "para posicioná-la, ou restrinja-a com 'Arrastar'" % o.name)
+                warnings.append(tr("%s is part of the mechanism: turn the simulation off (Return to Rest) to position it, or restrict it with 'Drag'") % o.name)
                 continue
             W = o.matrix_world.copy()
             if self.mode == 'MOVE':
@@ -170,12 +169,12 @@ class MECH_OT_step(bpy.types.Operator):
 
 
 class MECH_OT_transform_on_axis(bpy.types.Operator):
-    """Move ou gira a peça ativa com o mouse, preso ao eixo da peça (clique para confirmar)"""
+    """Moves or rotates the active part with the mouse, locked to the part axis (click to confirm)"""
     bl_idname = "mech.transform_on_axis"
-    bl_label = "Mover/girar no eixo da peça"
+    bl_label = "Move/Rotate on the Part Axis"
 
-    mode: EnumProperty(name="Ação", items=[('MOVE', "Mover", ""), ('ROTATE', "Girar", "")], default='MOVE')
-    axis: EnumProperty(name="Eixo", items=AXIS3, default='PIECE')
+    mode: EnumProperty(name="Action", items=[('MOVE', "Move", ""), ('ROTATE', "Rotate", "")], default='MOVE', **PROP_CTX)
+    axis: EnumProperty(name="Axis", items=AXIS3, default='PIECE', **PROP_CTX)
 
     @classmethod
     def poll(cls, context):
@@ -202,10 +201,9 @@ class MECH_OT_transform_on_axis(bpy.types.Operator):
 
 
 class MECH_OT_copy_to_selected(bpy.types.Operator):
-    """Copia as configurações mecânicas da peça ativa (tipo, eixo, dentes, módulo, motor, limites...)
-    para todas as outras peças selecionadas"""
+    """Copies the mechanical settings of the active part (type, axis, teeth, module, motor, limits...) to all the other selected parts"""
     bl_idname = "mech.copy_to_selected"
-    bl_label = "Copiar configuração para selecionadas"
+    bl_label = "Copy Settings to Selected"
     bl_options = {'REGISTER', 'UNDO'}
 
     SKIP = {"rest_valid", "rest_matrix", "rna_type", "name", "pending_mesh", "pending_scale",
@@ -239,15 +237,14 @@ class MECH_OT_copy_to_selected(bpy.types.Operator):
                 solver.capture_rest(o)
             n += 1
         solver.invalidate()
-        self.report({'INFO'}, "Configuração copiada para %d peça(s)" % n)
+        self.report({'INFO'}, tr("Settings copied to %d part(s)") % n)
         return {'FINISHED'}
 
 
 class MECH_OT_generate_mesh(bpy.types.Operator):
-    """Troca a malha da peça por uma malha gerada pelo addon com os valores do painel
-    (depois disso, mudar dentes, módulo etc. refaz a malha na hora)"""
+    """Replaces the part's mesh with one generated by the add-on from the panel values (after that, changing teeth, module etc. rebuilds the mesh right away)"""
     bl_idname = "mech.generate_mesh"
-    bl_label = "Usar malha gerada pelo addon"
+    bl_label = "Use the Add-on's Generated Mesh"
     bl_options = {'REGISTER', 'UNDO'}
 
     @classmethod
@@ -279,7 +276,7 @@ def import_mesh_file(filepath):
     transformações aplicadas). Os objetos importados são apagados."""
     ext = os.path.splitext(filepath)[1].lower()
     if ext not in IMPORTERS:
-        raise ValueError("Formato não suportado: %s" % ext)
+        raise ValueError(tr("Unsupported format: %s") % ext)
     before = set(bpy.data.objects)
     before_meshes = set(bpy.data.meshes)
     ok, last_err = False, None
@@ -291,8 +288,7 @@ def import_mesh_file(filepath):
         except Exception as e:
             last_err = e
     if not ok:
-        raise RuntimeError("Não foi possível importar (%s). Verifique se o importador desse formato "
-                           "está ativo em Preferences > Add-ons." % last_err)
+        raise RuntimeError(tr("Could not import (%s). Check that the importer for this format is enabled in Preferences > Add-ons.") % last_err)
     new = [o for o in bpy.data.objects if o not in before]
     bm = bmesh.new()
     for o in new:
@@ -317,7 +313,7 @@ def import_mesh_file(filepath):
             bpy.data.meshes.remove(me)
     if not len(result.vertices):
         bpy.data.meshes.remove(result)
-        raise ValueError("O arquivo não tem malha")
+        raise ValueError(tr("The file has no mesh"))
     return result
 
 
@@ -329,10 +325,9 @@ def _clear_pending(obj):
 
 
 class MECH_OT_import_mesh(bpy.types.Operator, ImportHelper):
-    """Importa uma malha de arquivo (OBJ, STL, FBX, glTF, PLY) para a peça ativa.
-    Ela aparece em pré-visualização (laranja) antes de você aplicar"""
+    """Imports a mesh file (OBJ, STL, FBX, glTF, PLY) for the active part. It is shown as a preview (orange) before you apply it"""
     bl_idname = "mech.import_mesh"
-    bl_label = "Importar malha"
+    bl_label = "Import Mesh"
     bl_options = {'REGISTER', 'UNDO'}
 
     filter_glob: StringProperty(default="*.obj;*.stl;*.fbx;*.glb;*.gltf;*.ply", options={'HIDDEN'})
@@ -363,14 +358,14 @@ class MECH_OT_import_mesh(bpy.types.Operator, ImportHelper):
         _clear_pending(target)
         target.mech.pending_mesh = me
         preview.refresh(context)
-        self.report({'INFO'}, "Malha '%s' carregada: confira a pré-visualização e clique em Aplicar" % me.name)
+        self.report({'INFO'}, tr("Mesh '%s' loaded: check the preview and click Apply") % me.name)
         return {'FINISHED'}
 
 
 class MECH_OT_apply_pending(bpy.types.Operator):
-    """Coloca a nova malha na peça (com centralizar/escala/girar)"""
+    """Puts the new mesh on the part (with centering/scale/rotation)"""
     bl_idname = "mech.apply_pending"
-    bl_label = "Aplicar malha"
+    bl_label = "Apply Mesh"
     bl_options = {'REGISTER', 'UNDO'}
 
     @classmethod
@@ -402,9 +397,9 @@ class MECH_OT_apply_pending(bpy.types.Operator):
 
 
 class MECH_OT_cancel_pending(bpy.types.Operator):
-    """Descarta a malha em pré-visualização"""
+    """Discards the mesh being previewed"""
     bl_idname = "mech.cancel_pending"
-    bl_label = "Cancelar"
+    bl_label = "Cancel"
     bl_options = {'REGISTER', 'UNDO'}
 
     def execute(self, context):
@@ -426,63 +421,63 @@ def _step_items(layout, mode):
     for ax in ('X', 'Y', 'Z'):
         row = layout.row(align=True)
         for d, sym in ((1, "+"), (-1, "−")):
-            op = row.operator("mech.step", text="%s %s %s" % ("Mover" if mode == 'MOVE' else "Girar", ax, sym),
+            op = row.operator("mech.step", text="%s %s %s" % (tr("Move") if mode == 'MOVE' else tr("Rotate"), ax, sym),
                               icon='TRIA_RIGHT' if d > 0 else 'TRIA_LEFT')
             op.mode, op.axis, op.direction = mode, ax, d
     row = layout.row(align=True)
     for d, sym in ((1, "+"), (-1, "−")):
-        op = row.operator("mech.step", text="No eixo da peça %s" % sym)
+        op = row.operator("mech.step", text=tr("On the part axis %s") % sym)
         op.mode, op.axis, op.direction = mode, 'PIECE', d
 
 
 class MECH_MT_rotate(bpy.types.Menu):
-    bl_label = "Girar peça"
+    bl_label = "Rotate Part"
     bl_idname = "MECH_MT_rotate"
 
     def draw(self, context):
         layout = self.layout
-        op = layout.operator("mech.transform_on_axis", text="Girar no eixo da peça (mouse)", icon='DRIVER_ROTATIONAL_DIFFERENCE')
+        op = layout.operator("mech.transform_on_axis", text="Rotate on the part axis (mouse)", icon='DRIVER_ROTATIONAL_DIFFERENCE')
         op.mode, op.axis = 'ROTATE', 'PIECE'
         for ax in ('X', 'Y', 'Z'):
-            op = layout.operator("mech.transform_on_axis", text="Girar em %s (mouse)" % ax)
+            op = layout.operator("mech.transform_on_axis", text=tr("Rotate on %s (mouse)") % ax)
             op.mode, op.axis = 'ROTATE', ax
         layout.separator()
-        layout.label(text="Um passo (%.0f°):" % math.degrees(context.scene.mech.rotate_step))
+        layout.label(text=tr("One step (%.0f°):") % math.degrees(context.scene.mech.rotate_step))
         _step_items(layout, 'ROTATE')
 
 
 class MECH_MT_move_axis(bpy.types.Menu):
-    bl_label = "Mover no eixo"
+    bl_label = "Move Along Axis"
     bl_idname = "MECH_MT_move_axis"
 
     def draw(self, context):
         layout = self.layout
-        op = layout.operator("mech.transform_on_axis", text="Mover no eixo da peça (mouse)", icon='MOUSE_MOVE')
+        op = layout.operator("mech.transform_on_axis", text="Move along the part axis (mouse)", icon='MOUSE_MOVE')
         op.mode, op.axis = 'MOVE', 'PIECE'
         for ax in ('X', 'Y', 'Z'):
-            op = layout.operator("mech.transform_on_axis", text="Mover só em %s (mouse)" % ax)
+            op = layout.operator("mech.transform_on_axis", text=tr("Move only on %s (mouse)") % ax)
             op.mode, op.axis = 'MOVE', ax
 
 
 class MECH_MT_step(bpy.types.Menu):
-    bl_label = "Posicionar no mundo (passo)"
+    bl_label = "Position in the World (step)"
     bl_idname = "MECH_MT_step"
 
     def draw(self, context):
         layout = self.layout
         s = context.scene.mech
-        layout.label(text="Passo: %.4g (%s)" % (s.move_step, "mundo" if s.step_space == 'WORLD' else "local"))
+        layout.label(text=tr("Step: %.4g (%s)") % (s.move_step, tr("world") if s.step_space == 'WORLD' else tr("local")))
         _step_items(layout, 'MOVE')
 
 
 class MECH_MT_main(bpy.types.Menu):
-    bl_label = "Mecânica"
+    bl_label = "Mechanics"
     bl_idname = "MECH_MT_main"
 
     def draw(self, context):
         layout = self.layout
         s = context.scene.mech
-        layout.prop(s, "enabled", text="Simulação ao vivo")
+        layout.prop(s, "enabled", text="Live Simulation")
         layout.separator()
         layout.menu("MECH_MT_rotate", icon='DRIVER_ROTATIONAL_DIFFERENCE')
         layout.menu("MECH_MT_move_axis", icon='EMPTY_SINGLE_ARROW')
@@ -493,9 +488,9 @@ class MECH_MT_main(bpy.types.Menu):
         layout.operator("mech.bearing_to_shaft", icon='MESH_TORUS')
         layout.operator("mech.detach", icon='UNPINNED')
         layout.operator("mech.copy_to_selected", icon='COPYDOWN')
-        layout.operator("mech.import_mesh", text="Importar malha para a peça...", icon='IMPORT')
+        layout.operator("mech.import_mesh", text="Import a mesh for the part...", icon='IMPORT')
         layout.separator()
-        layout.operator("mech.capture_rest", text="Gravar repouso (selecionadas)", icon='PINNED').selected_only = True
+        layout.operator("mech.capture_rest", text="Store Rest Position (selected)", icon='PINNED').selected_only = True
         layout.operator("mech.restore_rest", icon='LOOP_BACK')
 
 

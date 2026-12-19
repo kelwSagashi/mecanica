@@ -327,7 +327,7 @@ da frente. Use *Limitar curso* para os batentes.
 
 ## Créditos e licença
 
-- Perfil evolvente: `pygears` (FreeCAD Gears workbench), LGPL 2.0+, incluído na pasta `pygears/`.
+- Perfil evolvente: `pygears` (FreeCAD Gears workbench), LGPL 2.0+, incluído como wheel (código em `vendor/pygears/` no repositório).
 - Ideias e tipos de furo: PrecisionGears Lite (Missing Field), GPL 3.
 - Este addon é distribuído sob a GPL 3 (veja `LICENSE.md`), como todo addon do Blender.
 

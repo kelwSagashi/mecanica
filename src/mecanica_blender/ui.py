@@ -5,17 +5,27 @@ import bpy
 from . import loops, solver
 from . import generate
 from .operators_engine import engine_root
+from .operators_loops import status_bad
+
+# começo dos textos de estado do solver (guardados em inglês ou já traduzidos)
+OUT_OF_MESH = ("Out of mesh", "Desengatado")
+
+
+def status_is_problem(status):
+    return status.startswith(("Error", "Warning", "Stuck", "Erro", "Aviso", "Travado"))
+
 
 TYPE_LABEL = {
-    'GEAR': "Engrenamento", 'GEAR_INTERNAL': "Eng. interna", 'COAXIAL': "Mesmo eixo",
-    'BELT': "Correia", 'RACK': "Cremalheira", 'WORM': "Sem-fim", 'RATIO': "Relação",
-    'CRANK': "Biela-manivela", 'CONTACT': "Contato", 'ATTACH': "Presa", 'BEARING': "Rolamento",
-    'DOG': "Garras", 'SHIFT_SHAFT': "Pedal", 'CAM': "Came", 'ROCKER': "Balancim", 'DETENT': "Limitador", 'SHIFT_DRUM': "Trambulador", 'FORK_SLIDE': "Garfo",
+    'GEAR': "Meshing", 'GEAR_INTERNAL': "Int. Gear", 'COAXIAL': "Same Axis",
+    'BELT': "Belt", 'RACK': "Rack", 'WORM': "Worm", 'RATIO': "Ratio",
+    'CRANK': "Crank-slider", 'CONTACT': "Contact", 'ATTACH': "Attached", 'BEARING': "Bearing",
+    'DOG': "Dogs", 'SHIFT_SHAFT': "Pedal", 'CAM': "Cam", 'ROCKER': "Rocker Arm", 'DETENT': "Detent", 'SHIFT_DRUM': "Shift Drum", 'FORK_SLIDE': "Fork",
 }
 
 
 from . import generate
 from .operators_engine import engine_root
+from .i18n import tr
 
 
 def selection_scope(context):
@@ -60,7 +70,7 @@ class MECH_UL_links(bpy.types.UIList):
 class MECH_PT_base:
     bl_space_type = 'VIEW_3D'
     bl_region_type = 'UI'
-    bl_category = "Mecânica"
+    bl_category = "Mechanics"
 
 
 def _obj(context):
@@ -80,7 +90,7 @@ def _gen(context):
 # ================================================================ Simulação
 
 class MECH_PT_sim(MECH_PT_base, bpy.types.Panel):
-    bl_label = "Simulação"
+    bl_label = "Simulation"
 
     def draw(self, context):
         s = context.scene.mech
@@ -88,36 +98,36 @@ class MECH_PT_sim(MECH_PT_base, bpy.types.Panel):
         row = col.row()
         row.scale_y = 1.4
         row.prop(s, "enabled", toggle=True, icon='PAUSE' if s.enabled else 'PLAY',
-                 text="Simulação ao vivo: LIGADA" if s.enabled else "Simulação ao vivo: DESLIGADA")
+                 text="Live Simulation: ON" if s.enabled else "Live Simulation: OFF")
         if s.auto_paused and not s.enabled:
             box = col.box()
-            box.label(text="Pausada para editar.", icon='PAUSE')
-            box.label(text="Aperte Play (Espaço) para continuar.")
+            box.label(text="Paused for editing.", icon='PAUSE')
+            box.label(text="Press Play (spacebar) to continue.")
         row = col.row(align=True)
         row.operator("mech.refresh", icon='FILE_REFRESH')
         row.operator("mech.restore_rest", icon='LOOP_BACK')
         row = col.row(align=True)
-        row.operator("mech.capture_rest", text="Gravar repouso (selec.)", icon='PINNED').selected_only = True
-        row.operator("mech.capture_rest", text="(todas)").selected_only = False
+        row.operator("mech.capture_rest", text="Store Rest (selected)", icon='PINNED').selected_only = True
+        row.operator("mech.capture_rest", text="(all)").selected_only = False
         sg = solver.strobe_suggestion(context.scene) if s.enabled else None
         if sg:
             box = col.box()
             box.alert = True
-            box.label(text="Rápido demais para %d quadros/s:" % round(context.scene.render.fps
+            box.label(text=tr("Too fast for %d frames/s:") % round(context.scene.render.fps
                       / (context.scene.render.fps_base or 1.0)), icon='ERROR')
-            box.label(text="%s gira %.1f° por quadro (dentes a cada %.1f°)" % sg[:3])
-            box.label(text="Na tela os dentes parecem girar ao contrário.")
+            box.label(text=tr("%s rotates %.1f° per frame (teeth every %.1f°)") % sg[:3])
+            box.label(text="On screen the teeth seem to rotate backwards.")
             r = box.row(align=True)
             r.prop(s, "time_scale")
-            op = r.operator("mech.set_time_scale", text="Ajustar")
+            op = r.operator("mech.set_time_scale", text="Adjust")
             op.value = max(0.001, round(sg[3], 3))
         elif s.time_scale != 1.0:
             col.prop(s, "time_scale")
-        col.label(text="Adicionar peças: Shift+A > Mecânica", icon='ADD')
+        col.label(text="Add parts: Shift+A > Mechanics", icon='ADD')
 
 
 class MECH_PT_sim_opts(MECH_PT_base, bpy.types.Panel):
-    bl_label = "Opções"
+    bl_label = "Options"
     bl_parent_id = "MECH_PT_sim"
     bl_options = {'DEFAULT_CLOSED'}
 
@@ -130,6 +140,7 @@ class MECH_PT_sim_opts(MECH_PT_base, bpy.types.Panel):
         col.prop(s, "substeps")
         col.prop(s, "precision")
         col.prop(s, "max_resim")
+        col.operator("mech.fix_old_meshes", icon='FILE_REFRESH')
 
 
 class MECH_PT_sim_bake(MECH_PT_base, bpy.types.Panel):
@@ -145,14 +156,14 @@ class MECH_PT_sim_bake(MECH_PT_base, bpy.types.Panel):
         keyed = [o.name for o in solver.mech_objects(context.scene) if solver._has_transform_anim(o)]
         if keyed and context.scene.mech.enabled:
             box = self.layout.box()
-            box.label(text="Peças com keyframes vencem a simulação:", icon='ERROR')
+            box.label(text="Parts with keyframes override the simulation:", icon='ERROR')
             box.label(text=", ".join(keyed[:4]) + ("..." if len(keyed) > 4 else ""))
 
 
 # ================================================================ Peça ativa
 
 class MECH_PT_object(MECH_PT_base, bpy.types.Panel):
-    bl_label = "Peça ativa"
+    bl_label = "Active Part"
 
     @classmethod
     def poll(cls, context):
@@ -169,29 +180,29 @@ class MECH_PT_object(MECH_PT_base, bpy.types.Panel):
         layout = self.layout
         layout.label(text=obj.name, icon='OBJECT_DATA')
         if loops.is_loop(obj):
-            layout.label(text="Corrente" if m.loop_kind == 'CHAIN' else "Correia", icon='LINKED')
-            layout.label(text="Anda sozinha com as rodas (veja abaixo)", icon='INFO')
+            layout.label(text="Chain" if m.loop_kind == 'CHAIN' else "Belt", icon='LINKED')
+            layout.label(text="Moves by itself with the wheels (see below)", icon='INFO')
             return
         layout.prop(m, "role")
         if obj.get("mech_gen_error"):
             box = layout.box()
             box.alert = True
-            box.label(text="Malha não atualizada:", icon='ERROR')
+            box.label(text="Mesh not updated:", icon='ERROR')
             for chunk in _wrap(obj["mech_gen_error"], 46):
                 box.label(text=chunk)
         if len(context.selected_objects) > 1:
             layout.operator("mech.copy_to_selected", icon='COPYDOWN')
         if m.role == 'NONE':
-            layout.label(text="Escolha um tipo para a peça participar.", icon='INFO')
+            layout.label(text="Choose a type for the part to take part.", icon='INFO')
         elif m.role == 'FIXED':
-            layout.label(text="Peça fixa: fica sempre na posição de repouso.", icon='LOCKED')
+            layout.label(text="Fixed part: always stays at the rest position.", icon='LOCKED')
         elif m.role == 'ROD':
-            layout.label(text="Use como 'Biela' numa conexão Biela-manivela.", icon='INFO')
+            layout.label(text="Use it as the 'Connecting Rod' in a Crank-slider connection.", icon='INFO')
         v = solver.get_value(context.scene, obj)
         kind = solver.dof_kind(obj)
         if v is not None and kind is not None:
-            unit = "graus" if kind == 'ROT' else "unidades"
-            layout.label(text="Posição atual: %.3f %s" % (solver.internal_to_user(obj, v), unit))
+            unit = tr("degrees") if kind == 'ROT' else tr("units")
+            layout.label(text=tr("Current position: %.3f %s") % (solver.internal_to_user(obj, v), unit))
 
 
 def _wrap(text, n):
@@ -212,7 +223,7 @@ class _Sub(MECH_PT_base):
 
 
 class MECH_PT_obj_motion(_Sub, bpy.types.Panel):
-    bl_label = "Movimento"
+    bl_label = "Motion"
 
     @classmethod
     def poll(cls, context):
@@ -223,7 +234,7 @@ class MECH_PT_obj_motion(_Sub, bpy.types.Panel):
         kind = solver.dof_kind(context.active_object)
         layout = self.layout
         if kind is not None:
-            layout.label(text="Só pode %s em:" % ("girar" if kind == 'ROT' else "deslizar"),
+            layout.label(text=tr("Can only %s on:") % (tr("rotate") if kind == 'ROT' else tr("slide")),
                          icon='CON_ROTLIMIT' if kind == 'ROT' else 'CON_LOCLIMIT')
             layout.row().prop(m, "axis", expand=True)
             layout.row().prop(m, "axis_space", expand=True)
@@ -231,7 +242,7 @@ class MECH_PT_obj_motion(_Sub, bpy.types.Panel):
 
 
 class MECH_PT_obj_mesh(_Sub, bpy.types.Panel):
-    bl_label = "Malha"
+    bl_label = "Mesh"
     bl_options = {'DEFAULT_CLOSED'}
 
     @classmethod
@@ -245,19 +256,19 @@ class MECH_PT_obj_mesh(_Sub, bpy.types.Panel):
         layout = self.layout
         layout.template_ID(obj, "data")
         if generate.is_generated(obj):
-            layout.label(text="Gerada pelo addon: muda com os valores", icon='CHECKMARK')
+            layout.label(text="Generated by the add-on: changes with the values", icon='CHECKMARK')
         elif m.role in {'GEAR', 'RACK', 'ROTOR', 'FIXED'}:
-            layout.label(text="Malha própria (valores não mudam a forma)", icon='INFO')
+            layout.label(text="Custom mesh (values do not change the shape)", icon='INFO')
             layout.operator("mech.generate_mesh", icon='FILE_REFRESH')
         row = layout.row(align=True)
-        row.prop(m, "pending_mesh", text="Trocar por")
+        row.prop(m, "pending_mesh", text="Replace With")
         row.operator("mech.import_mesh", text="", icon='IMPORT')
         if m.pending_mesh is not None:
             box = layout.box()
-            box.label(text="Pré-visualização em laranja", icon='HIDE_OFF')
+            box.label(text="Preview in orange", icon='HIDE_OFF')
             box.prop(m, "pending_scale")
             box.prop(m, "pending_center")
-            box.prop(m, "pending_rotate", text="Girar")
+            box.prop(m, "pending_rotate", text="Rotate", text_ctxt="Mechanics")
             r = box.row(align=True)
             r.scale_y = 1.3
             r.operator("mech.apply_pending", icon='CHECKMARK')
@@ -265,7 +276,7 @@ class MECH_PT_obj_mesh(_Sub, bpy.types.Panel):
 
 
 class MECH_PT_obj_teeth(_Sub, bpy.types.Panel):
-    bl_label = "Dentes"
+    bl_label = "Teeth"
 
     @classmethod
     def poll(cls, context):
@@ -277,15 +288,15 @@ class MECH_PT_obj_teeth(_Sub, bpy.types.Panel):
         layout.row().prop(m, "tooth_mode", expand=True)
         layout.row().prop(m, "dim_mode", expand=True)
         col = layout.column(align=True)
-        col.prop(m, "teeth", text="Dentes internos" if m.internal else "Dentes")
+        col.prop(m, "teeth", text="Internal Teeth" if m.internal else "Teeth")
         if m.dim_mode == 'DIRECT':
             col.prop(m, "d_radius")
-            col.prop(m, "thickness", text="Largura")
+            col.prop(m, "thickness", text="Width")
             col.prop(m, "d_addendum")
             col.prop(m, "d_dedendum")
         else:
             col.prop(m, "module")
-            col.prop(m, "thickness", text="Largura da face")
+            col.prop(m, "thickness", text="Face Width")
         if m.internal:
             col.prop(m, "gen_rim", text="Base")
         elif not m.body_on:
@@ -293,11 +304,11 @@ class MECH_PT_obj_teeth(_Sub, bpy.types.Panel):
         if not m.internal:
             col.prop(m, "shift")
         if m.dim_mode == 'DIRECT':
-            layout.label(text="Módulo: %.4g" % m.module)
+            layout.label(text=tr("Module: %.4g") % m.module)
         r = solver.pitch_radius(context.active_object)
-        layout.label(text="Raio primitivo: %.4g   Diâmetro: %.4g" % (r, 2 * r))
+        layout.label(text=tr("Pitch radius: %.4g   Diameter: %.4g") % (r, 2 * r))
         if not generate.is_generated(context.active_object):
-            layout.label(text="Malha própria: os valores só valem para o movimento", icon='INFO')
+            layout.label(text="Custom mesh: the values only affect the motion", icon='INFO')
 
 
 def draw_inner_teeth(layout, m):
@@ -305,12 +316,12 @@ def draw_inner_teeth(layout, m):
     col = layout.column()
     col.active = m.both_teeth if hasattr(m, "rest_valid") else True
     col.row().prop(m, "inner_profile", expand=True)
-    col.prop(m, "inner_teeth", text="Rasgos" if m.inner_profile == 'STRAIGHT' else "Dentes internos")
+    col.prop(m, "inner_teeth", text="Slots" if m.inner_profile == 'STRAIGHT' else "Internal Teeth")
     c = col.column(align=True)
     if m.dim_mode == 'DIRECT':
         c.prop(m, "di_radius")
-        c.prop(m, "di_addendum", text="Adendo (dente para dentro)" if m.inner_profile == 'STRAIGHT' else "Adendo")
-        c.prop(m, "di_dedendum", text="Dedendo (fundo do rasgo)" if m.inner_profile == 'STRAIGHT' else "Dedendo")
+        c.prop(m, "di_addendum", text="Addendum (tooth inwards)" if m.inner_profile == 'STRAIGHT' else "Addendum")
+        c.prop(m, "di_dedendum", text="Dedendum (slot bottom)" if m.inner_profile == 'STRAIGHT' else "Dedendum")
     else:
         c.prop(m, "inner_module")
         c.prop(m, "inner_head")
@@ -319,7 +330,7 @@ def draw_inner_teeth(layout, m):
         col.prop(m, "inner_slot")
         im = m.inner_module if m.inner_module > 0 else m.module
         rpi = m.inner_teeth * im / 2.0
-        col.label(text="Furo em %.4g, rasgos até %.4g" % (
+        col.label(text=tr("Bore at %.4g, slots up to %.4g") % (
             max(rpi - im * (1 + m.inner_head), 0.0), rpi + im * (1 + m.inner_clearance)))
     else:
         col.prop(m, "inner_pressure")
@@ -328,7 +339,7 @@ def draw_inner_teeth(layout, m):
 
 
 class MECH_PT_obj_inner(_Sub, bpy.types.Panel):
-    bl_label = "Dentes internos"
+    bl_label = "Internal Teeth"
     bl_options = {'DEFAULT_CLOSED'}
 
     @classmethod
@@ -344,7 +355,7 @@ class MECH_PT_obj_inner(_Sub, bpy.types.Panel):
 
 
 class MECH_PT_obj_profile(_Sub, bpy.types.Panel):
-    bl_label = "Perfil do dente"
+    bl_label = "Tooth Profile"
     bl_options = {'DEFAULT_CLOSED'}
 
     @classmethod
@@ -363,7 +374,7 @@ class MECH_PT_obj_profile(_Sub, bpy.types.Panel):
 
 
 class MECH_PT_obj_bore(_Sub, bpy.types.Panel):
-    bl_label = "Furo"
+    bl_label = "Bore"
     bl_options = {'DEFAULT_CLOSED'}
 
     @classmethod
@@ -382,7 +393,7 @@ class MECH_PT_obj_bore(_Sub, bpy.types.Panel):
 
 
 class MECH_PT_obj_body(_Sub, bpy.types.Panel):
-    bl_label = "Corpo (aro, alma, cubo...)"
+    bl_label = "Body (rim, web, hub...)"
     bl_options = {'DEFAULT_CLOSED'}
 
     @classmethod
@@ -400,9 +411,9 @@ class MECH_PT_obj_body(_Sub, bpy.types.Panel):
         layout.prop(m, "body_mirror")
         layout.prop(m, "body_open")
         if m.body_open and m.rib_count < 1:
-            layout.label(text="Sem nervuras o aro fica solto", icon='ERROR')
+            layout.label(text="Without ribs the rim is left loose", icon='ERROR')
         col = layout.column(align=True)
-        col.label(text="Nervuras e furos de alívio (atravessam a alma):")
+        col.label(text="Ribs and lightening holes (go through the web):")
         col.prop(m, "rib_count")
         col.prop(m, "rib_width")
         col.prop(m, "hole_count")
@@ -414,17 +425,17 @@ class MECH_PT_obj_body(_Sub, bpy.types.Panel):
         else:
             col.prop(m, "hole_radius")
             col.prop(m, "hole_pos")
-        layout.label(text="Garras e entalhes laterais ficam em cima do cubo", icon='INFO')
+        layout.label(text="Side dogs and slots sit on top of the hub", icon='INFO')
 
 
 def draw_body_side(layout, data, prefix):
     """Medidas de uma face do corpo (usado no painel da peça e no painel de adicionar)."""
     col = layout.column(align=True)
-    col.label(text="Aro e rebaixo:")
+    col.label(text="Rim and recess:")
     col.prop(data, prefix + "_rim")
     col.prop(data, prefix + "_pocket")
     col = layout.column(align=True)
-    col.label(text="Cubo e degrau:")
+    col.label(text="Hub and step:")
     col.prop(data, prefix + "_hub_r")
     col.prop(data, prefix + "_hub_len")
     sub = col.column(align=True)
@@ -432,10 +443,10 @@ def draw_body_side(layout, data, prefix):
     sub.prop(data, prefix + "_step_r")
     sub.prop(data, prefix + "_step_len")
     if getattr(data, prefix + "_hub_r") > 0 and getattr(data, prefix + "_step_r") > getattr(data, prefix + "_hub_r"):
-        col.label(text="Degrau mais largo que o cubo (flange)", icon='INFO')
+        col.label(text="Step wider than the hub (flange)", icon='INFO')
     col = layout.column(align=True)
     col.active = getattr(data, prefix + "_hub_r") > 0
-    col.label(text="Dentes / entalhes na borda:")
+    col.label(text="Teeth / notches on the edge:")
     col.row(align=True).prop(data, prefix + "_lug_on", expand=True)
     col.row(align=True).prop(data, prefix + "_lug_mode", expand=True)
     col.prop(data, prefix + "_lug_count")
@@ -455,18 +466,18 @@ class _BodySide(MECH_PT_base):
         layout = self.layout
         layout.active = m.body_on
         if self.prefix == "bk" and m.body_mirror:
-            layout.label(text="Igual à frente (desligue 'Trás igual à frente')", icon='MOD_MIRROR')
+            layout.label(text="Same as the front (disable 'Back Same as Front')", icon='MOD_MIRROR')
             return
         draw_body_side(layout, m, self.prefix)
 
 
 class MECH_PT_obj_body_front(_BodySide, bpy.types.Panel):
-    bl_label = "Face da frente (+Z)"
+    bl_label = "Front Face (+Z)"
     prefix = "bf"
 
 
 class MECH_PT_obj_body_back(_BodySide, bpy.types.Panel):
-    bl_label = "Face de trás (−Z)"
+    bl_label = "Back Face (−Z)"
     prefix = "bk"
 
 
@@ -484,28 +495,28 @@ def draw_section(col, sec):
             c.prop(sec, "g_radius")
             c.prop(sec, "g_addendum")
             c.prop(sec, "g_dedendum")
-            col.label(text="Módulo: %.4g" % sec.module)
+            col.label(text=tr("Module: %.4g") % sec.module)
         else:
             c.prop(sec, "module")
             c.prop(sec, "g_head")
             c.prop(sec, "g_clearance")
         rp = (sec.teeth / 2.0 + sec.g_shift) * sec.module
-        col.label(text="Raio primitivo %.4g · ponta %.4g · base %.4g" % (
+        col.label(text=tr("Pitch radius %.4g · tip %.4g · base %.4g") % (
             rp, rp + sec.module * (1 + sec.g_head), rp - sec.module * (1 + sec.g_clearance)))
         c = col.column(align=True)
-        c.label(text="Perfil do dente:")
+        c.label(text="Tooth profile:")
         c.prop(sec, "pressure")
         c.prop(sec, "g_backlash")
         c.prop(sec, "g_shift")
         c.prop(sec, "g_undercut")
         c.prop(sec, "g_samples")
         c = col.column(align=True)
-        c.label(text="Hélice e cone:")
+        c.label(text="Helix and cone:")
         c.prop(sec, "skew")
         c.prop(sec, "g_cone")
-        col.label(text="Engrena sozinha com engrenagens encostadas", icon='INFO')
+        col.label(text="Meshes by itself with touching gears", icon='INFO')
     else:
-        c.prop(sec, "radius", text="Raio (externo)" if k == 'THREAD' else "Raio")
+        c.prop(sec, "radius", text="Radius (outer)" if k == 'THREAD' else "Radius")
         if k == 'CONE':
             c.prop(sec, "radius_end")
         if k == 'SPLINE':
@@ -515,14 +526,14 @@ def draw_section(col, sec):
             c.prop(sec, "depth")
         if k in {'GROOVE', 'RING'}:
             c = col.column(align=True)
-            c.label(text="Canal:" if k == 'GROOVE' else "Canal e anel:")
+            c.label(text="Groove:" if k == 'GROOVE' else "Groove and ring:")
             if k == 'GROOVE':
                 c.row().prop(sec, "groove_shape", expand=True)
             c.prop(sec, "width")
             c.prop(sec, "depth")
             c.prop(sec, "position")
             if k == 'RING':
-                c.prop(sec, "radius_end", text="Raio externo do anel")
+                c.prop(sec, "radius_end", text="Ring Outer Radius")
         if k == 'THREAD':
             c.prop(sec, "pitch")
             c.prop(sec, "depth")
@@ -531,17 +542,17 @@ def draw_section(col, sec):
             c.prop(sec, "width")
             c.prop(sec, "depth")
     c = col.column(align=True)
-    c.label(text="Bordas:")
+    c.label(text="Edges:")
     for e in ("edge_start", "edge_end"):
         row = c.row(align=True)
-        row.prop(sec, e, text="Início" if e == "edge_start" else "Fim")
+        row.prop(sec, e, text="Start" if e == "edge_start" else "Finish")
         sub = row.row(align=True)
         sub.active = getattr(sec, e) != 'NONE'
         sub.prop(sec, e + "_size", text="")
 
 
 class MECH_PT_obj_sections(_Sub, bpy.types.Panel):
-    bl_label = "Seções do eixo"
+    bl_label = "Shaft Sections"
 
     @classmethod
     def poll(cls, context):
@@ -564,18 +575,18 @@ class MECH_PT_obj_sections(_Sub, bpy.types.Panel):
         col.operator("mech.section_move", text="", icon='TRIA_UP').direction = -1
         col.operator("mech.section_move", text="", icon='TRIA_DOWN').direction = 1
         if not len(m.shaft_sections):
-            layout.label(text="Eixo simples. Use + para dividir em seções", icon='INFO')
+            layout.label(text="Simple shaft. Use + to split it into sections", icon='INFO')
             return
         if not (0 <= m.shaft_active < len(m.shaft_sections)):
             return
         sec = m.shaft_sections[m.shaft_active]
         draw_section(layout.box().column(), sec)
         layout.prop(m, "shaft_bore")
-        layout.label(text="Comprimento total: %.4g" % m.thickness)
+        layout.label(text=tr("Total length: %.4g") % m.thickness)
 
 
 class MECH_PT_obj_shape(_Sub, bpy.types.Panel):
-    bl_label = "Hélice, cone e crown"
+    bl_label = "Helix, Cone and Crown"
     bl_options = {'DEFAULT_CLOSED'}
 
     @classmethod
@@ -609,21 +620,21 @@ class _SideBase(_Sub):
         col.prop(m, p + "_mode", text="")
         for q in ("count", "height", "width", "r_in", "r_out"):
             col.prop(m, p + "_" + q)
-        col.label(text="A peça par precisa da mesma quantidade e raios", icon='INFO')
+        col.label(text="The mating part needs the same count and radii", icon='INFO')
 
 
 class MECH_PT_obj_side_front(_SideBase, bpy.types.Panel):
-    bl_label = "Lateral da frente"
+    bl_label = "Front Side"
     prefix = "sf"
 
 
 class MECH_PT_obj_side_back(_SideBase, bpy.types.Panel):
-    bl_label = "Lateral de trás"
+    bl_label = "Back Side"
     prefix = "sb"
 
 
 class MECH_PT_obj_fork_groove(_Sub, bpy.types.Panel):
-    bl_label = "Canal do garfo"
+    bl_label = "Fork Groove"
     bl_options = {'DEFAULT_CLOSED'}
 
     @classmethod
@@ -655,13 +666,13 @@ class MECH_PT_obj_fork_groove(_Sub, bpy.types.Panel):
                 row.label(text="auto")
             col.prop(m, "fg_collar_len")
         g = shift.groove_geometry(m)
-        layout.label(text="Fundo em %.4g, borda em %.4g, largura %.4g" % (g['r_bottom'], g['r_top'], g['w']),
+        layout.label(text=tr("Bottom at %.4g, edge at %.4g, width %.4g") % (g['r_bottom'], g['r_top'], g['w']),
                      icon='INFO')
-        layout.label(text="'Montar seleção de marchas' encaixa o garfo aqui")
+        layout.label(text="'Set Up Gear Shifting' fits the fork here")
 
 
 class MECH_PT_obj_rack(_Sub, bpy.types.Panel):
-    bl_label = "Cremalheira"
+    bl_label = "Rack"
 
     @classmethod
     def poll(cls, context):
@@ -675,16 +686,16 @@ class MECH_PT_obj_rack(_Sub, bpy.types.Panel):
         if generate.is_generated(o):
             col.prop(m, "teeth")
         col.prop(m, "module")
-        col.prop(m, "thickness", text="Largura da face")
+        col.prop(m, "thickness", text="Face Width")
         if generate.is_generated(o):
             col.prop(m, "gen_height")
-            col.label(text="Comprimento útil: %.4g" % m.rack_length)
+            col.label(text=tr("Useful length: %.4g") % m.rack_length)
         else:
             col.prop(m, "rack_length")
 
 
 class MECH_PT_obj_size(_Sub, bpy.types.Panel):
-    bl_label = "Medidas"
+    bl_label = "Dimensions"
 
     @classmethod
     def poll(cls, context):
@@ -696,11 +707,11 @@ class MECH_PT_obj_size(_Sub, bpy.types.Panel):
         m = context.active_object.mech
         col = self.layout.column()
         col.prop(m, "radius")
-        col.prop(m, "thickness", text="Comprimento / largura")
+        col.prop(m, "thickness", text="Length / Width")
 
 
 class MECH_PT_obj_limits(_Sub, bpy.types.Panel):
-    bl_label = "Limitar curso"
+    bl_label = "Limit Travel"
     bl_options = {'DEFAULT_CLOSED'}
 
     @classmethod
@@ -718,11 +729,11 @@ class MECH_PT_obj_limits(_Sub, bpy.types.Panel):
         row = col.row(align=True)
         row.prop(m, "limit_min")
         row.prop(m, "limit_max")
-        col.label(text="Em " + ("graus" if solver.dof_kind(o) == 'ROT' else "unidades"))
+        col.label(text=tr("In ") + (tr("degrees") if solver.dof_kind(o) == 'ROT' else tr("units")))
 
 
 class MECH_PT_obj_motor(_Sub, bpy.types.Panel):
-    bl_label = "Motor (move sozinha)"
+    bl_label = "Motor (moves by itself)"
     bl_options = {'DEFAULT_CLOSED'}
 
     @classmethod
@@ -736,27 +747,27 @@ class MECH_PT_obj_motor(_Sub, bpy.types.Panel):
         o = context.active_object
         m = o.mech
         kind = solver.dof_kind(o)
-        unit = "graus" if kind == 'ROT' else "unidades"
+        unit = tr("degrees") if kind == 'ROT' else tr("units")
         col = self.layout.column()
         col.active = m.is_motor
         col.prop(m, "motor_mode")
         if m.motor_mode == 'CONSTANT':
-            col.prop(m, "speed", text="Velocidade (RPM)" if kind == 'ROT' else "Velocidade (un/s)")
-            col.prop(m, "phase", text="Início (%s)" % unit)
+            col.prop(m, "speed", text="Speed (RPM)" if kind == 'ROT' else "Speed (units/s)")
+            col.prop(m, "phase", text=tr("Start (%s)") % unit)
         elif m.motor_mode == 'OSCILLATE':
-            col.prop(m, "amplitude", text="Amplitude (%s)" % unit)
+            col.prop(m, "amplitude", text=tr("Amplitude (%s)") % unit)
             col.prop(m, "frequency")
-            col.prop(m, "phase", text="Centro (%s)" % unit)
+            col.prop(m, "phase", text=tr("Center (%s)") % unit)
         elif m.motor_mode == 'DRAG':
-            col.label(text="Use %s: só anda no eixo %s" % ("R" if kind == 'ROT' else "G", m.axis),
+            col.label(text=tr("Use %s: it only moves on the %s axis") % ("R" if kind == 'ROT' else "G", m.axis),
                       icon='MOUSE_LMB_DRAG')
         else:
-            col.prop(m, "drive_value", text="Posição (%s)" % unit)
-            col.label(text="Passe o mouse e aperte I para keyframe", icon='KEYFRAME')
+            col.prop(m, "drive_value", text=tr("Position (%s)") % unit)
+            col.label(text="Hover and press I to add a keyframe", icon='KEYFRAME')
 
 
 class MECH_PT_obj_auto(_Sub, bpy.types.Panel):
-    bl_label = "Engrenada com"
+    bl_label = "Meshed With"
 
     @classmethod
     def poll(cls, context):
@@ -771,7 +782,7 @@ class MECH_PT_obj_auto(_Sub, bpy.types.Panel):
 # ================================================================ Montar
 
 class MECH_PT_obj_loop(_Sub, bpy.types.Panel):
-    bl_label = "Corrente / correia"
+    bl_label = "Chain / Belt"
 
     @classmethod
     def poll(cls, context):
@@ -785,12 +796,11 @@ class MECH_PT_obj_loop(_Sub, bpy.types.Panel):
         st = m.loop_status
         if st:
             box = layout.box()
-            bad = any(w in st for w in ("sobrep", "Adicione", "mesmo lugar", "fora do plano", "não paralelo",
-                                         "diferente", "não gira", "não combina"))
+            bad = status_bad(st)
             box.alert = bad
             for chunk in _wrap(st, 44):
                 box.label(text=chunk, icon='ERROR' if bad else 'NONE')
-        layout.label(text="Rodas, na ordem do percurso:")
+        layout.label(text="Wheels, in path order:")
         row = layout.row()
         row.template_list("MECH_UL_loop_wheels", "", m, "loop_wheels", m, "loop_active", rows=3)
         col = row.column(align=True)
@@ -807,11 +817,11 @@ class MECH_PT_obj_loop(_Sub, bpy.types.Panel):
             box.prop(lw, "inside")
             box.prop(lw, "radius")
         layout.operator("mech.loop_link_selected", icon='LINKED')
-        layout.label(text="Selecione as peças e por último a corrente/correia", icon='INFO')
-        layout.label(text="A 1ª roda é a referência; o motor pode ser qualquer uma")
+        layout.label(text="Select the parts and, last, the chain/belt", icon='INFO')
+        layout.label(text="The 1st wheel is the reference; the motor can be any of them")
         if len([lw for lw in m.loop_wheels if lw.obj]) < 2:
             box = layout.box()
-            box.label(text="Solta (sem rodas)")
+            box.label(text="Loose (no wheels)")
             c = box.column(align=True)
             c.prop(m, "loop_free_len")
             c.prop(m, "loop_free_r")
@@ -824,7 +834,7 @@ class MECH_PT_obj_loop(_Sub, bpy.types.Panel):
             col.prop(m, "ch_roller")
             col.prop(m, "ch_width")
             col = layout.column(align=True)
-            col.label(text="Placas e pino")
+            col.label(text="Plates and Pin")
             col.prop(m, "ch_plate_h")
             col.prop(m, "ch_outer_h")
             col.prop(m, "ch_plate_t")
@@ -845,45 +855,45 @@ class MECH_PT_obj_loop(_Sub, bpy.types.Panel):
 
 
 CLUTCH_FIELDS = {
-    'FRICTION': [("Disco", ["r_in", "r_out", "@thickness"]),
-                 ("Orelhas (entram nos rasgos da campana)", ["tab_count", "tab_w", "tab_h"]),
-                 ("Material de fricção", ["pad_in", "pad_ratio", "groove_count", "groove_w"])],
-    'SEPARATOR': [("Disco", ["r_in", "r_out", "@thickness"]),
-                  ("Dentes internos (entram nas estrias do cubo)", ["spl_count", "spl_w", "spl_h"])],
-    'CLUTCH_HUB': [("Tambor", ["r_out", "depth", "wall", "base"]),
-                   ("Estrias de fora (para os separadores)", ["tab_count", "tab_w", "tab_h"]),
-                   ("Centro e furo", ["boss_r", "bore_r", "spl_count", "spl_w", "spl_h"]),
-                   ("Torres das molas", ["post_count", "post_pos", "post_r", "post_h", "post_hole"]),
-                   ("Flange (disco grande numa ponta)", ["hf_r", "hf_t", "hf_side", "hf_recess_r", "hf_recess_d",
+    'FRICTION': [("Disc", ["r_in", "r_out", "@thickness"]),
+                 ("Tabs (fit into the basket slots)", ["tab_count", "tab_w", "tab_h"]),
+                 ("Friction Material", ["pad_in", "pad_ratio", "groove_count", "groove_w"])],
+    'SEPARATOR': [("Disc", ["r_in", "r_out", "@thickness"]),
+                  ("Internal Teeth (fit into the hub splines)", ["spl_count", "spl_w", "spl_h"])],
+    'CLUTCH_HUB': [("Drum", ["r_out", "depth", "wall", "base"]),
+                   ("Outer Splines (for the steel plates)", ["tab_count", "tab_w", "tab_h"]),
+                   ("Center and Bore", ["boss_r", "bore_r", "spl_count", "spl_w", "spl_h"]),
+                   ("Spring Posts", ["post_count", "post_pos", "post_r", "post_h", "post_hole"]),
+                   ("Flange (large disc at one end)", ["hf_r", "hf_t", "hf_side", "hf_recess_r", "hf_recess_d",
                                                          "hf_holes", "hf_hole_r", "hf_hole_pos"])],
-    'BASKET': [("Campana", ["r_in", "wall", "depth", "base", "base_r", "bore_r"]),
-               ("Rasgos (para as orelhas dos discos)", ["tab_count", "tab_w", "slot_d"]),
+    'BASKET': [("Clutch Basket", ["r_in", "wall", "depth", "base", "base_r", "bore_r"]),
+               ("Slots (for the plate tabs)", ["tab_count", "tab_w", "slot_d"]),
                ("#gear", "gear"),
-               ("Placa com rebites (atrás da engrenagem)", ["?dplate_on", "dplate_r", "dplate_lobes", "dplate_t",
+               ("Riveted Plate (behind the gear)", ["?dplate_on", "dplate_r", "dplate_lobes", "dplate_t",
                                                             "rivets", "rivet_r", "rivet_pos", "rivets_inside"]),
                ("#gear", "gear2"),
-               ("Bucha central", ["sleeve_r", "sleeve_len"])],
-    'PRESSURE': [("Platô", ["r_out", "@thickness", "center_type", "r_in"]),
-                 ("Forma (declive e elevação)", ["p_dish", "p_rim", "p_slope"]),
-                 ("Copos das molas", ["p_cup_dir", "post_count", "post_pos", "post_r", "post_h", "p_cup_wall",
+               ("Center Bushing", ["sleeve_r", "sleeve_len"])],
+    'PRESSURE': [("Pressure Plate", ["r_out", "@thickness", "center_type", "r_in"]),
+                 ("Shape (slope and elevation)", ["p_dish", "p_rim", "p_slope"]),
+                 ("Spring Cups", ["p_cup_dir", "post_count", "post_pos", "post_r", "post_h", "p_cup_wall",
                                       "p_cup_hole"]),
-                 ("Nervuras na borda", ["p_ribs", "p_rib_h", "p_rib_w", "p_rib_len"]),
-                 ("Furos de alívio", ["p_holes", "p_hole_r", "p_hole_pos"])],
+                 ("Edge Ribs", ["p_ribs", "p_rib_h", "p_rib_w", "p_rib_len"]),
+                 ("Lightening Holes", ["p_holes", "p_hole_r", "p_hole_pos"])],
 }
 # engrenagens, placa e bucha da campana (usado no painel 'Adicionar' da embreagem completa)
 CLUTCH_FIELDS['_BACK'] = [f for f in CLUTCH_FIELDS['BASKET']
-                          if f[0] == "#gear" or f[1][0] == "?dplate_on" or f[0] == "Bucha central"]
+                          if f[0] == "#gear" or f[1][0] == "?dplate_on" or f[0] == "Center Bushing"]
 
 CLUTCH_LABELS = {
-    ('CLUTCH_HUB', 'r_out'): "Raio (ponta das estrias)", ('CLUTCH_HUB', 'depth'): "Comprimento",
-    ('CLUTCH_HUB', 'wall'): "Parede do tambor (0 = maciço)", ('CLUTCH_HUB', 'base'): "Fundo (dentro do tambor)",
-    ('CLUTCH_HUB', 'tab_count'): "Estrias", ('CLUTCH_HUB', 'spl_count'): "Estrias do furo",
-    ('BASKET', 'r_in'): "Raio interno", ('BASKET', 'tab_count'): "Rasgos", ('BASKET', 'tab_w'): "Largura do rasgo",
-    ('BASKET', 'depth'): "Altura da parede", ('SEPARATOR', 'r_in'): "Raio (ponta dos dentes)",
-    ('SEPARATOR', 'spl_count'): "Dentes", ('FRICTION', 'tab_count'): "Orelhas",
-    ('PRESSURE', 'post_h'): "Altura dos copos", ('PRESSURE', 'post_r'): "Raio dos copos (furo)",
-    ('PRESSURE', 'post_count'): "Copos", ('PRESSURE', 'post_pos'): "Posição dos copos",
-    ('PRESSURE', 'r_in'): "Raio do furo do centro",
+    ('CLUTCH_HUB', 'r_out'): "Radius (spline tips)", ('CLUTCH_HUB', 'depth'): "Length",
+    ('CLUTCH_HUB', 'wall'): "Drum Wall (0 = solid)", ('CLUTCH_HUB', 'base'): "Floor (inside the drum)",
+    ('CLUTCH_HUB', 'tab_count'): "Splines", ('CLUTCH_HUB', 'spl_count'): "Bore Splines",
+    ('BASKET', 'r_in'): "Inner Radius", ('BASKET', 'tab_count'): "Slots", ('BASKET', 'tab_w'): "Slot Width",
+    ('BASKET', 'depth'): "Wall Height", ('SEPARATOR', 'r_in'): "Radius (tooth tips)",
+    ('SEPARATOR', 'spl_count'): "Teeth", ('FRICTION', 'tab_count'): "Tabs",
+    ('PRESSURE', 'post_h'): "Cup Height", ('PRESSURE', 'post_r'): "Cup Radius (hole)",
+    ('PRESSURE', 'post_count'): "Cups", ('PRESSURE', 'post_pos'): "Cup Position",
+    ('PRESSURE', 'r_in'): "Center Opening Radius",
 }
 
 
@@ -910,17 +920,17 @@ def _draw_gear_block(layout, data, g, prefix="cl_"):
     t, mo = getattr(data, prefix + g + "_teeth"), getattr(data, prefix + g + "_module")
     sh = getattr(data, prefix + g + "_shift")
     rp = (t / 2.0 + sh) * mo
-    col.label(text="Raio primitivo %.4g · ponta %.4g" % (rp, rp + mo * (1 + getattr(data, prefix + g + "_head"))))
+    col.label(text=tr("Pitch radius %.4g · tip %.4g") % (rp, rp + mo * (1 + getattr(data, prefix + g + "_head"))))
     c = col.column(align=True)
-    c.label(text="Perfil do dente:")
+    c.label(text="Tooth profile:")
     for k in ("pressure", "backlash", "shift", "undercut", "samples", "helix"):
         c.prop(data, prefix + g + "_" + k)
     c = col.column(align=True)
-    c.label(text="Montagem:")
+    c.label(text="Assembly:")
     c.prop(data, prefix + g + "_gap")
     c.prop(data, prefix + g + "_hub")
     c = col.column(align=True)
-    c.label(text="Furos de alívio:")
+    c.label(text="Lightening holes:")
     c.prop(data, prefix + g + "_holes")
     c.prop(data, prefix + g + "_hole_r")
     c.prop(data, prefix + g + "_hole_pos")
@@ -937,30 +947,30 @@ def draw_clutch(layout, data, kind, prefix="cl_", thick="thickness"):
         first = keys[0]
         if first.startswith("?"):
             row = col.row()
-            row.prop(data, prefix + first[1:], text=title)
+            row.prop(data, prefix + first[1:], text=title, text_ctxt="Mechanics")
             if not getattr(data, prefix + first[1:]):
                 continue
             keys = keys[1:]
         else:
-            col.label(text=title + ":")
+            col.label(text=tr(title) + ":")
         for k in keys:
             if k.startswith("@"):
-                col.prop(data, thick, text="Espessura")
+                col.prop(data, thick, text="Thickness")
                 continue
             key = prefix + k
             lab = CLUTCH_LABELS.get((kind, k))
             prop = data.bl_rna.properties.get(key) if hasattr(data, "bl_rna") else None
             if prop is not None and prop.type == 'ENUM':
-                col.label(text=(lab or prop.name) + ":")
+                col.label(text=tr(lab or prop.name) + ":")
                 col.row(align=True).prop(data, key, expand=True)
             elif lab:
-                col.prop(data, key, text=lab)
+                col.prop(data, key, text=lab, text_ctxt="Mechanics")
             else:
                 col.prop(data, key)
 
 
 class MECH_PT_obj_clutch(_Sub, bpy.types.Panel):
-    bl_label = "Peça de embreagem"
+    bl_label = "Clutch Part"
 
     @classmethod
     def poll(cls, context):
@@ -976,14 +986,14 @@ class MECH_PT_obj_clutch(_Sub, bpy.types.Panel):
             row = layout.row()
             row.scale_y = 1.3
             row.prop(l, "clutch_engaged", toggle=True,
-                     text="Embreagem: ACOPLADA" if l.clutch_engaged else "Embreagem: DESACOPLADA",
+                     text="Clutch: ENGAGED" if l.clutch_engaged else "Clutch: DISENGAGED",
                      icon='LINKED' if l.clutch_engaged else 'UNLINKED')
-            layout.label(text="Anime com a tecla I sobre o botão", icon='INFO')
+            layout.label(text="Animate with the I key over the button", icon='INFO')
         draw_clutch(layout, o.mech, o.mech.gen_kind)
 
 
 class MECH_PT_obj_wheel(_Sub, bpy.types.Panel):
-    bl_label = "Roda / polia"
+    bl_label = "Wheel / Pulley"
 
     @classmethod
     def poll(cls, context):
@@ -999,46 +1009,46 @@ class MECH_PT_obj_wheel(_Sub, bpy.types.Panel):
             col.prop(m, "teeth")
             col.prop(m, "spr_pitch")
             col.prop(m, "spr_roller")
-            col.prop(m, "thickness", text="Largura")
-            layout.label(text="Raio primitivo: %.4g" % m.radius)
+            col.prop(m, "thickness", text="Width")
+            layout.label(text=tr("Pitch radius: %.4g") % m.radius)
         else:
             layout.row().prop(m, "pl_profile", expand=True)
             if m.pl_profile == 'TIMING':
                 col.prop(m, "teeth")
                 col.prop(m, "pl_pitch")
-                col.label(text="Raio: %.4g" % m.radius)
+                col.label(text=tr("Radius: %.4g") % m.radius)
             else:
-                col.prop(m, "radius", text="Raio (onde passa a correia)")
-            col.prop(m, "thickness", text="Largura")
+                col.prop(m, "radius", text="Radius (where the belt runs)")
+            col.prop(m, "thickness", text="Width")
             col.prop(m, "pl_groove")
             col.prop(m, "pl_flange")
         box = layout.box()
-        box.label(text="Furo")
+        box.label(text="Bore")
         box.prop(m, "wh_inner")
         col = box.column(align=True)
         if m.wh_inner:
             col.prop(m, "inner_profile", text="")
             col.prop(m, "inner_teeth")
-            col.prop(m, "inner_module", text="Módulo interno (0 = automático)")
+            col.prop(m, "inner_module", text="Internal module (0 = automatic)")
             if m.inner_profile == 'STRAIGHT':
                 col.prop(m, "inner_slot")
             col.prop(m, "inner_clearance")
             col.prop(m, "inner_head")
             col.prop(m, "inner_angle")
         else:
-            col.prop(m, "gen_bore_type", text="Tipo")
+            col.prop(m, "gen_bore_type", text="Type")
             if m.gen_bore_type != 'NONE':
                 col.prop(m, "gen_bore")
                 if m.gen_bore_type in {'D_FLAT', 'KEYWAY', 'CROSS'}:
                     col.prop(m, "gen_bore_param")
         box = layout.box()
-        box.label(text="Cubo")
+        box.label(text="Hub")
         col = box.column(align=True)
         col.prop(m, "wh_hub_r")
         col.prop(m, "wh_hub_len")
         col.prop(m, "wh_hub_off")
         box = layout.box()
-        box.label(text="Disco e furos")
+        box.label(text="Disc and Holes")
         col = box.column(align=True)
         col.prop(m, "wh_web_t")
         col.prop(m, "wh_web_off")
@@ -1061,11 +1071,11 @@ class MECH_PT_obj_wheel(_Sub, bpy.types.Panel):
         used = [l for l in loops.loops_in(context.scene)
                 if any(lw.obj == o for lw in l.mech.loop_wheels)]
         for l in used:
-            layout.label(text="Em: %s" % l.name, icon='LINKED')
+            layout.label(text=tr("In: %s") % l.name, icon='LINKED')
 
 
 class MECH_PT_library(MECH_PT_base, bpy.types.Panel):
-    bl_label = "Biblioteca"
+    bl_label = "Library"
     bl_options = {'DEFAULT_CLOSED'}
 
     def draw(self, context):
@@ -1084,29 +1094,29 @@ class MECH_PT_library(MECH_PT_base, bpy.types.Panel):
             if it.description:
                 for chunk in _wrap(it.description, 40):
                     col.label(text=chunk)
-            col.label(text="%d objeto(s) · %s" % (it.count, it.saved.replace("T", " ")))
+            col.label(text=tr("%d object(s) · %s") % (it.count, it.saved.replace("T", " ")))
         row = layout.row(align=True)
         row.scale_y = 1.3
-        row.operator("mech.library_insert", text="Inserir no cursor", icon='IMPORT')
+        row.operator("mech.library_insert", text="Insert at the Cursor", icon='IMPORT')
         row = layout.row(align=True)
-        row.operator("mech.library_save", text="Salvar seleção", icon='EXPORT')
+        row.operator("mech.library_save", text="Save Selection", icon='EXPORT')
         row.operator("mech.library_remove", text="", icon='TRASH')
 
 
 class MECH_PT_assemble(MECH_PT_base, bpy.types.Panel):
-    bl_label = "Montar"
+    bl_label = "Assemble"
     bl_options = {'DEFAULT_CLOSED'}
 
     def draw(self, context):
         col = self.layout.column(align=True)
-        col.label(text="Clique por último na peça base:")
+        col.label(text="Click the base part last:")
         col.operator("mech.mesh_with_active", icon='SNAP_ON')
         col.operator("mech.attach", icon='PINNED')
         col.operator("mech.bearing_to_shaft", icon='MESH_TORUS')
         col.operator("mech.detach", icon='UNPINNED')
         col.operator("mech.detect", icon='VIEWZOOM')
-        col.operator("mech.loop_from_selected", text="Corrente nas selecionadas", icon='CON_FOLLOWPATH').kind = 'CHAIN'
-        col.operator("mech.loop_from_selected", text="Correia nas selecionadas", icon='CON_FOLLOWPATH').kind = 'BELT'
+        col.operator("mech.loop_from_selected", text="Chain on Selected", icon='CON_FOLLOWPATH').kind = 'CHAIN'
+        col.operator("mech.loop_from_selected", text="Belt on Selected", icon='CON_FOLLOWPATH').kind = 'BELT'
         col.operator("mech.copy_to_selected", icon='COPYDOWN')
 
 
@@ -1121,22 +1131,22 @@ def _auto_status(layout, context, obj):
             a, b = uid[5:].split("|", 1)
             if obj.name in (a, b):
                 other = b if a == obj.name else a
-                if not text.startswith("Desengatado"):
+                if not text.startswith(OUT_OF_MESH):
                     rows.append((other, text))
     box = layout
     if rows:
-        box.label(text="Engrena sozinha com:", icon='LINKED')
+        box.label(text="Meshes by itself with:", icon='LINKED')
         for other, text in rows:
-            box.label(text="  %s  (%s)" % (other, text))
+            box.label(text="  %s  (%s)" % (other, tr(text)))
     else:
-        box.label(text="Não está tocando em nenhuma engrenagem", icon='UNLINKED')
-        box.label(text="Encoste os dentes ou use 'Engrenar selecionadas na ativa'")
+        box.label(text="Not touching any gear", icon='UNLINKED')
+        box.label(text="Bring the teeth together or use 'Mesh Selected with Active'")
 
 
 def _restrict_buttons(layout):
     box = layout.box()
-    box.label(text="Restringir selecionadas (mover com o mouse):")
-    for motion, label in (('LIN', "Deslizar"), ('ROT', "Girar")):
+    box.label(text="Restrict selected (move with the mouse):")
+    for motion, label in (('LIN', "Slide"), ('ROT', "Rotate")):
         row = box.row(align=True)
         row.label(text=label)
         for ax in ('X', 'Y', 'Z'):
@@ -1160,25 +1170,25 @@ def _parallel_axes(context, l):
 
 
 class MECH_PT_links(MECH_PT_base, bpy.types.Panel):
-    bl_label = "Conexões"
+    bl_label = "Connections"
     bl_options = {'DEFAULT_CLOSED'}
 
     def draw(self, context):
         s = context.scene.mech
         layout = self.layout
-        layout.label(text="Ativa = origem → selecionadas = alvos")
+        layout.label(text="Active = source → selected = targets")
         row = layout.row(align=True)
-        row.operator_menu_enum("mech.add_link", "link_type", text="Adicionar conexão", icon='ADD')
+        row.operator_menu_enum("mech.add_link", "link_type", text="Add Connection", icon='ADD')
         row.operator("mech.remove_link", text="", icon='REMOVE')
         row = layout.row()
-        row.prop(s, "links_show_all", text="Mostrar todas", toggle=True,
-                 icon='PRESET' if s.links_show_all else 'RESTRICT_SELECT_OFF')
+        row.prop(s, "links_show_all", text="Show All", toggle=True,
+                 icon='PRESET' if s.links_show_all else 'RESTRICT_SELECT_OFF', text_ctxt="Mechanics")
         scope = selection_scope(context)
         if not s.links_show_all:
             if not context.selected_objects:
-                layout.label(text="Selecione uma peça para ver as conexões dela", icon='INFO')
+                layout.label(text="Select a part to see its connections", icon='INFO')
             else:
-                layout.label(text="Conexões de: " + ", ".join(o.name for o in context.selected_objects[:3])
+                layout.label(text=tr("Connections of: ") + ", ".join(o.name for o in context.selected_objects[:3])
                              + ("..." if len(context.selected_objects) > 3 else ""))
         layout.template_list("MECH_UL_links", "", s, "links", s, "active_link", rows=3)
         # engrenamentos automáticos das peças selecionadas
@@ -1189,20 +1199,20 @@ class MECH_PT_links(MECH_PT_base, bpy.types.Panel):
             for uid, text in st.status.items():
                 if isinstance(uid, str) and uid.startswith("auto:"):
                     a, b = uid[5:].split("|", 1)
-                    if (s.links_show_all or a in names or b in names) and not text.startswith("Desengatado"):
+                    if (s.links_show_all or a in names or b in names) and not text.startswith(OUT_OF_MESH):
                         autos.append((a, b, text))
             if autos:
                 box = layout.box()
-                box.label(text="Automáticas (engrenagens encostadas):", icon='LINKED')
+                box.label(text="Automatic (touching gears):", icon='LINKED')
                 for a, b, text in autos:
-                    box.label(text="%s ↔ %s  (%s)" % (a, b, text))
+                    box.label(text="%s ↔ %s  (%s)" % (a, b, tr(text)))
         if not (0 <= s.active_link < len(s.links)):
             return
         l = s.links[s.active_link]
         if not s.links_show_all and not link_in_scope(l, scope):
             return
         box = layout.box()
-        box.prop(l, "name", text="Nome")
+        box.prop(l, "name", text="Name")
         box.prop(l, "link_type")
         box.prop(l, "source")
         box.prop(l, "target")
@@ -1213,7 +1223,7 @@ class MECH_PT_links(MECH_PT_base, bpy.types.Panel):
                 box.prop(l, "tolerance")
         if t == 'CLUTCH':
             box.prop(l, "clutch_engaged", toggle=True)
-            box.label(text="Anime 'acoplada' com a tecla I sobre o botão")
+            box.label(text="Animate 'engaged' with the I key over the button")
         if t == 'BELT':
             box.prop(l, "crossed")
         if t == 'WORM':
@@ -1221,7 +1231,7 @@ class MECH_PT_links(MECH_PT_base, bpy.types.Panel):
         if t == 'RATIO':
             box.prop(l, "ratio")
             box.prop(l, "offset")
-            box.label(text="Rotação em graus, translação em unidades")
+            box.label(text="Rotation in degrees, translation in units")
         if t == 'CRANK':
             box.prop(l, "rod")
             box.prop(l, "pin_object")
@@ -1239,8 +1249,8 @@ class MECH_PT_links(MECH_PT_base, bpy.types.Panel):
             box.prop(l, "use_evaluated")
         if t == 'ATTACH':
             box.prop(l, "attach_mode")
-            box.label(text="O alvo acompanha a origem como se fosse parafusado.", icon='PINNED')
-            box.label(text="Para mudar a posição: mova e use 'Gravar repouso'.")
+            box.label(text="The target follows the source as if it were bolted to it.", icon='PINNED')
+            box.label(text="To change the position: move it and use 'Store Rest Position'.")
         if t == 'SHIFT_DRUM':
             src = l.source
             if src is not None and src.mech.gen_kind == 'DRUM' and len(src.mech.drum_tracks):
@@ -1250,35 +1260,35 @@ class MECH_PT_links(MECH_PT_base, bpy.types.Panel):
                 row.label(text=src.mech.drum_tracks[k].name)
             else:
                 box.prop(l, "drum_track")
-            box.label(text="Origem = trambulador, alvo = garfo (peça deslizante)", icon='INFO')
+            box.label(text="Source = shift drum, target = fork (sliding part)", icon='INFO')
         if t == 'SHIFT_SHAFT':
-            box.label(text="Origem = trambulador, alvo = eixo de câmbio", icon='INFO')
-            box.label(text="Curso e sentido: no painel do eixo de câmbio")
+            box.label(text="Source = shift drum, target = shift shaft", icon='INFO')
+            box.label(text="Travel and direction: in the shift shaft panel")
         if t == 'CAM':
             src = l.source
             row = box.row(align=True)
-            row.prop(l, "drum_track", text="Ressalto")
+            row.prop(l, "drum_track", text="Lobe")
             if src is not None and src.mech.gen_kind == 'CAMSHAFT' and len(src.mech.cam_lobes):
                 k = min(max(l.drum_track, 0), len(src.mech.cam_lobes) - 1)
                 row.label(text=src.mech.cam_lobes[k].name)
-            box.prop(l, "ratio", text="Relação do balancim (1 = direto)")
-            box.label(text="Origem = eixo de comando, alvo = válvula (deslizante)", icon='INFO')
+            box.prop(l, "ratio", text="Rocker Ratio (1 = direct)")
+            box.label(text="Source = camshaft, target = valve (sliding)", icon='INFO')
         if t == 'DETENT':
-            box.label(text="Origem = trambulador (com estrela), alvo = alavanca limitadora", icon='INFO')
+            box.label(text="Source = shift drum (with star), target = detent lever", icon='INFO')
         if t == 'ROCKER':
-            box.prop(l, "ratio", text="Multiplicador")
-            box.label(text="Origem = válvula, alvo = balancim", icon='INFO')
+            box.prop(l, "ratio", text="Multiplier")
+            box.label(text="Source = valve, target = rocker arm", icon='INFO')
         if t == 'FORK_SLIDE':
-            box.prop(l, "ratio", text="Relação (1 = anda junto)")
-            box.label(text="Origem = garfo, alvo = engrenagem deslizante", icon='INFO')
-            box.label(text="A engrenagem continua girando pelas outras conexões")
+            box.prop(l, "ratio", text="Ratio (1 = moves along)")
+            box.label(text="Source = fork, target = sliding gear", icon='INFO')
+            box.label(text="The gear keeps rotating through its other connections")
         if t == 'BEARING':
             box.prop(l, "bearing_outer")
             box.prop(l, "bearing_ratio")
-            box.label(text="Origem = anel interno, alvo = esferas/gaiola")
+            box.label(text="Source = inner ring, target = balls/cage")
         if t in solver.RIGID_SENSE:
             if l.reverse:
-                box.label(text="'Inverter sentido' ignorado: no mesmo eixo giram juntas", icon='INFO')
+                box.label(text="'Reverse Direction' ignored: on the same axis they rotate together", icon='INFO')
         elif t not in {'CONTACT', 'CRANK', 'ATTACH', 'SHIFT_DRUM', 'FORK_SLIDE', 'SHIFT_SHAFT', 'CAM', 'ROCKER', 'DETENT'}:
             row = box.row()
             row.prop(l, "reverse")
@@ -1286,15 +1296,15 @@ class MECH_PT_links(MECH_PT_base, bpy.types.Panel):
                 parallel = _parallel_axes(context, l)
                 row.active = not parallel
                 if parallel and l.reverse:
-                    box.label(text="Ignorado: com eixos paralelos o sentido é o da física", icon='INFO')
+                    box.label(text="Ignored: with parallel axes the direction follows the physics", icon='INFO')
         status = solver.get_status(context.scene, l.uid)
         if status:
-            icon = 'ERROR' if status.startswith(("Erro", "Aviso", "Travado")) else 'INFO'
-            box.label(text="Estado: " + status, icon=icon)
+            icon = 'ERROR' if status_is_problem(status) else 'INFO'
+            box.label(text=tr("Status: ") + tr(status), icon=icon)
 
 
 class MECH_PT_position(MECH_PT_base, bpy.types.Panel):
-    bl_label = "Posicionar"
+    bl_label = "Positioning"
     bl_options = {'DEFAULT_CLOSED'}
 
     def draw(self, context):
@@ -1306,9 +1316,9 @@ class MECH_PT_position(MECH_PT_base, bpy.types.Panel):
         layout.row().prop(s, "step_space", expand=True)
         layout.prop(s, "carry_attached")
 
-        for mode, label in (('MOVE', "Mover"), ('ROTATE', "Girar")):
+        for mode, label in (('MOVE', "Move"), ('ROTATE', "Rotate")):
             box = layout.box()
-            box.label(text=label + " um passo:")
+            box.label(text=tr(label) + tr(" one step:"))
             grid = box.grid_flow(columns=3, even_columns=True, align=True)
             for ax in ('X', 'Y', 'Z'):
                 row = grid.row(align=True)
@@ -1316,22 +1326,22 @@ class MECH_PT_position(MECH_PT_base, bpy.types.Panel):
                     op = row.operator("mech.step", text="%s %s" % (ax, sym))
                     op.mode, op.axis, op.direction = mode, ax, d
             row = box.row(align=True)
-            row.label(text="Eixo da peça:")
+            row.label(text="Part axis:")
             for d, sym in ((-1, "−"), (1, "+")):
                 op = row.operator("mech.step", text=sym)
                 op.mode, op.axis, op.direction = mode, 'PIECE', d
             op = box.operator("mech.transform_on_axis",
-                              text="%s no eixo da peça com o mouse" % label,
+                              text=tr("%s on the part axis with the mouse") % tr(label),
                               icon='MOUSE_MOVE' if mode == 'MOVE' else 'DRIVER_ROTATIONAL_DIFFERENCE')
             op.mode, op.axis = mode, 'PIECE'
 
         if s.enabled:
-            layout.label(text="Simulação ligada: só peças comuns ou 'Arrastar'", icon='INFO')
-        layout.label(text="Também no menu Mecânica e no botão direito.", icon='INFO')
+            layout.label(text="Simulation on: only ordinary or 'Drag' parts", icon='INFO')
+        layout.label(text="Also in the Mechanics menu and on the right-click menu.", icon='INFO')
 
 
 class MECH_PT_engine(MECH_PT_base, bpy.types.Panel):
-    bl_label = "Motor"
+    bl_label = "Engine"
 
     @classmethod
     def poll(cls, context):
@@ -1345,7 +1355,7 @@ class MECH_PT_engine(MECH_PT_base, bpy.types.Panel):
         row = layout.row(align=True)
         row.scale_y = 1.3
         row.operator("mech.engine_cylinders", text="", icon='REMOVE').delta = -1
-        row.label(text="%d cilindro%s" % (p.cylinders, "" if p.cylinders == 1 else "s"))
+        row.label(text=tr("%d cylinder%s") % (p.cylinders, "" if p.cylinders == 1 else "s"))
         row.operator("mech.engine_cylinders", text="", icon='ADD').delta = 1
         col = layout.column()
         col.prop(p, "layout_type")
@@ -1358,7 +1368,7 @@ class MECH_PT_engine(MECH_PT_base, bpy.types.Panel):
         col.prop(p, "liners")
         col.prop(p, "bearings")
         layout.operator("mech.engine_rebuild", icon='FILE_REFRESH')
-        layout.label(text="Mova o Empty 'Motor' para mover o motor inteiro.", icon='INFO')
+        layout.label(text="Move the 'Engine' Empty to move the whole engine.", icon='INFO')
 
 
 
@@ -1383,12 +1393,12 @@ class _EngSub(MECH_PT_base):
 
 
 class MECH_PT_engine_crank(_EngSub, bpy.types.Panel):
-    bl_label = "Virabrequim"
+    bl_label = "Crankshaft"
 
     def draw(self, context):
         p = engine_root(context.active_object).mech_engine
         layout = self.layout
-        layout.label(text="0 = automático (medida do addon)", icon='INFO')
+        layout.label(text="0 = automatic (add-on dimension)", icon='INFO')
         col = layout.column(align=True)
         _auto_prop(col, p, "crank_journal_r")
         _auto_prop(col, p, "crank_journal_len")
@@ -1399,11 +1409,11 @@ class MECH_PT_engine_crank(_EngSub, bpy.types.Panel):
         c = box.column(align=True)
         _auto_prop(c, p, "crank_web_t")
         if p.crank_web == 'RECT':
-            _auto_prop(c, p, "crank_web_w", "Largura do braço")
+            _auto_prop(c, p, "crank_web_w", "Web Width")
         else:
-            _auto_prop(c, p, "crank_web_r", "Raio do disco" if p.crank_web == 'ROUND' else "Raio do lado do munhão")
+            _auto_prop(c, p, "crank_web_r", "Disc Radius" if p.crank_web == 'ROUND' else "Main Journal Side Radius")
             if p.crank_web == 'TEARDROP':
-                _auto_prop(c, p, "crank_web_w", "Diâmetro na ponta do moente")
+                _auto_prop(c, p, "crank_web_w", "Crankpin End Diameter")
             c.prop(p, "crank_holes")
             if p.crank_holes:
                 _auto_prop(c, p, "crank_hole_r")
@@ -1416,7 +1426,7 @@ class MECH_PT_engine_crank(_EngSub, bpy.types.Panel):
             c.prop(p, "cw_span")
             _auto_prop(c, p, "cw_t")
         box = layout.box()
-        box.label(text="Pontas")
+        box.label(text="Ends")
         c = box.column(align=True)
         _auto_prop(c, p, "crank_nose_r")
         _auto_prop(c, p, "crank_nose_len")
@@ -1428,7 +1438,7 @@ class MECH_PT_engine_crank(_EngSub, bpy.types.Panel):
 
 
 class MECH_PT_engine_rod(_EngSub, bpy.types.Panel):
-    bl_label = "Biela"
+    bl_label = "Connecting Rod"
 
     def draw(self, context):
         p = engine_root(context.active_object).mech_engine
@@ -1455,7 +1465,7 @@ class MECH_PT_engine_rod(_EngSub, bpy.types.Panel):
 
 
 class MECH_PT_engine_piston(_EngSub, bpy.types.Panel):
-    bl_label = "Pistão"
+    bl_label = "Piston"
 
     def draw(self, context):
         p = engine_root(context.active_object).mech_engine
@@ -1483,14 +1493,14 @@ class MECH_PT_engine_piston(_EngSub, bpy.types.Panel):
             _auto_prop(c, p, "pis_ring_d")
             _auto_prop(c, p, "pis_ring_land")
         box = layout.box()
-        box.label(text="Pino do pistão")
+        box.label(text="Wrist Pin")
         c = box.column(align=True)
         _auto_prop(c, p, "pis_pin_r")
         _auto_prop(c, p, "pis_pin_len")
 
 
 class MECH_PT_engine_balancer(_EngSub, bpy.types.Panel):
-    bl_label = "Balanceiro"
+    bl_label = "Balancer Shaft"
 
     def draw_header(self, context):
         p = engine_root(context.active_object).mech_engine
@@ -1500,7 +1510,7 @@ class MECH_PT_engine_balancer(_EngSub, bpy.types.Panel):
         p = engine_root(context.active_object).mech_engine
         layout = self.layout
         layout.active = p.bal_on
-        layout.label(text="Gira 1:1 ao contrário do virabrequim", icon='INFO')
+        layout.label(text="Rotates 1:1 opposite to the crankshaft", icon='INFO')
         col = layout.column(align=True)
         _auto_prop(col, p, "bal_dist")
         col.prop(p, "bal_angle")
@@ -1510,21 +1520,21 @@ class MECH_PT_engine_balancer(_EngSub, bpy.types.Panel):
             col = layout.column(align=True)
             col.prop(p, "bal_teeth")
             col.prop(p, "bal_gear_x")
-            layout.label(text="As engrenagens são peças separadas: clique nelas para personalizar", icon='INFO')
+            layout.label(text="The gears are separate parts: click them to customize", icon='INFO')
         root = engine_root(context.active_object)
         bo = None
         for o in bpy.data.objects:
             if o.get("mech_engine_root") == root.name and o.get("mech_engine_key") == "balancer":
                 bo = o
         box = layout.box()
-        box.label(text="Eixo feito por você (opcional)")
+        box.label(text="Shaft made by you (optional)")
         box.prop(p, "bal_shaft_obj", text="")
         if p.bal_shaft_obj is not None:
             box.prop(p, "bal_shaft_off")
         if bo is not None:
             m = bo.mech
             box = layout.box()
-            box.label(text="Eixo e contrapeso (%s)" % bo.name)
+            box.label(text=tr("Shaft and Counterweight (%s)") % bo.name)
             c = box.column(align=True)
             if p.bal_shaft_obj is None:
                 c.prop(m, "bal_shaft_r")
@@ -1539,7 +1549,7 @@ class MECH_PT_engine_balancer(_EngSub, bpy.types.Panel):
 
 
 class MECH_PT_obj_balancer(_Sub, bpy.types.Panel):
-    bl_label = "Balanceiro"
+    bl_label = "Balancer Shaft"
 
     @classmethod
     def poll(cls, context):
@@ -1553,7 +1563,7 @@ class MECH_PT_obj_balancer(_Sub, bpy.types.Panel):
         col.prop(m, "bal_length")
         col.prop(m, "bal_shaft_r")
         box = layout.box()
-        box.label(text="Contrapeso")
+        box.label(text="Counterweight")
         c = box.column(align=True)
         c.prop(m, "bal_weights")
         c.prop(m, "bal_w_r")
@@ -1580,7 +1590,7 @@ class MECH_UL_drum_tracks(bpy.types.UIList):
 
 
 class MECH_PT_obj_drum(_Sub, bpy.types.Panel):
-    bl_label = "Trambulador"
+    bl_label = "Shift Drum"
 
     @classmethod
     def poll(cls, context):
@@ -1604,22 +1614,22 @@ class MECH_PT_obj_drum(_Sub, bpy.types.Panel):
                     row.scale_y = 1.3
                     row.prop(m.dr_pedal.mech, "ss_pedal", slider=True)
                     p = shift.pedal_drum_position(o, m.dr_pedal, context.scene.frame_current, context.scene)
-                    box.label(text="Marcha agora: %s   (anime 'Pedal': +1 sobe, −1 desce, 0 solta)" %
+                    box.label(text=tr("Current gear: %s   (animate 'Pedal': +1 up, −1 down, 0 releases)") %
                               names[int(round(min(max(p, 0), len(names) - 1)))], icon='KEYFRAME')
-                    box.label(text="Marcha no começo da animação = 'Posição' abaixo")
+                    box.label(text="Gear at the start of the animation = 'Position' below")
                 else:
-                    box.label(text="Escolha o eixo de câmbio", icon='ERROR')
+                    box.label(text="Choose the shift shaft", icon='ERROR')
             row = box.row()
             row.scale_y = 1.3
             row.prop(m, "dr_pos")
             i = int(round(min(max(m.dr_pos, 0), len(names) - 1)))
-            box.label(text="Marcha: %s   (anime 'Posição' com a tecla I)" % names[i], icon='KEYFRAME')
+            box.label(text=tr("Gear: %s   (animate 'Position' with the I key)") % names[i], icon='KEYFRAME')
             row = box.row(align=True)
             for k, nm in enumerate(names):
                 op = row.operator("mech.drum_goto", text=nm, depress=abs(m.dr_pos - k) < 1e-6)
                 op.position = k
         box = layout.box()
-        box.label(text="Posições")
+        box.label(text="Positions")
         c = box.column(align=True)
         c.prop(m, "dr_positions")
         c.prop(m, "dr_labels")
@@ -1627,7 +1637,7 @@ class MECH_PT_obj_drum(_Sub, bpy.types.Panel):
         c.prop(m, "dr_step")
         c.prop(m, "dr_dwell")
         box = layout.box()
-        box.label(text="Tambor")
+        box.label(text="Drum")
         c = box.column(align=True)
         c.prop(m, "dr_radius")
         c.prop(m, "dr_length")
@@ -1653,9 +1663,9 @@ class MECH_PT_obj_drum(_Sub, bpy.types.Panel):
             c.prop(m, "dr_star_vw")
             if m.dr_star_shape == 'POINTED':
                 c.prop(m, "dr_star_tip")
-            b2 = _props(box, m, ("dr_star_n_depth", "dr_star_n_width"), "Vale do neutro")
+            b2 = _props(box, m, ("dr_star_n_depth", "dr_star_n_width"), "Neutral Valley")
             b2 = _props(box, m, ("dr_star_holes", "dr_star_hole_r", "dr_star_hole_circ", "dr_star_bore",
-                                 "dr_star_dowels"), "Furos, furo central e pinos-guia")
+                                 "dr_star_dowels"), "Holes, Center Hole and Guide Pins")
             box.prop(m, "dr_star_pins")
             if m.dr_star_pins:
                 box.prop(m, "dr_star_pin_circ")
@@ -1668,15 +1678,15 @@ class MECH_PT_obj_drum(_Sub, bpy.types.Panel):
             c.prop(m, "dr_brg_w")
             c.prop(m, "dr_brg_off")
         box = layout.box()
-        box.label(text="Pedal: selecione o trambulador e use Mecânica > Motor e câmbio > Eixo de câmbio",
+        box.label(text="Pedal: select the shift drum and use Mechanics > Engine and Gearbox > Shift Shaft",
                   icon='INFO')
         box = layout.box()
-        box.label(text="Garfos (selecione os garfos e, por último, o trambulador):")
+        box.label(text="Forks (select the forks and, last, the shift drum):")
         col = box.column(align=True)
         col.operator("mech.shift_link_forks", icon='LINKED')
-        col.operator("mech.shift_setup", text="Criar garfos para as engrenagens selecionadas", icon='ADD')
+        col.operator("mech.shift_setup", text="Create Forks for the Selected Gears", icon='ADD')
         box = layout.box()
-        box.label(text="Canaletas (uma por garfo)")
+        box.label(text="Grooves (one per fork)")
         row = box.row()
         row.template_list("MECH_UL_drum_tracks", "", m, "drum_tracks", m, "drum_active", rows=3)
         col = row.column(align=True)
@@ -1687,14 +1697,14 @@ class MECH_PT_obj_drum(_Sub, bpy.types.Panel):
             c = box.column(align=True)
             c.prop(t, "z")
             c.prop(t, "angle")
-            box.label(text="Quanto o garfo anda em cada posição:")
+            box.label(text="How far the fork travels at each position:")
             grid = box.grid_flow(columns=2, even_columns=True, align=True)
             for k, nm in enumerate(names):
                 grid.prop(t, "offsets", index=k, text=nm)
 
 
 class MECH_PT_obj_fork(_Sub, bpy.types.Panel):
-    bl_label = "Garfo seletor"
+    bl_label = "Shift Fork"
 
     @classmethod
     def poll(cls, context):
@@ -1706,13 +1716,13 @@ class MECH_PT_obj_fork(_Sub, bpy.types.Panel):
         layout = self.layout
         layout.prop(m, "fk_origin")
         box = layout.box()
-        box.label(text="Cubo (corre na haste)")
+        box.label(text="Hub (runs on the rod)")
         c = box.column(align=True)
         c.prop(m, "fk_rod_r")
         c.prop(m, "fk_hub_r")
         c.prop(m, "fk_hub_len")
         box = layout.box()
-        box.label(text="Garra (abraça a engrenagem)")
+        box.label(text="Claw (hugs the gear)")
         c = box.column(align=True)
         c.prop(m, "fk_dist")
         c.prop(m, "fk_r_in")
@@ -1723,14 +1733,14 @@ class MECH_PT_obj_fork(_Sub, bpy.types.Panel):
         c.prop(m, "fk_z")
         box.prop(m, "fk_pads")
         box = layout.box()
-        box.label(text="Braço")
+        box.label(text="Arm")
         c = box.column(align=True)
         c.prop(m, "fk_arm_w")
         c.prop(m, "fk_arm_wb")
         c.prop(m, "fk_arm_wt")
         c.prop(m, "fk_arm_t")
         box = layout.box()
-        box.label(text="Pino guia (vai na canaleta do trambulador)")
+        box.label(text="Guide pin (goes in the drum groove)")
         c = box.column(align=True)
         c.prop(m, "fk_pin_r")
         c.prop(m, "fk_pin_len")
@@ -1745,7 +1755,7 @@ def _gk(context):
 def _props(layout, m, names, title=None):
     box = layout.box() if title else layout
     if title:
-        box.label(text=title)
+        box.label(text=title, text_ctxt="Mechanics")
     c = box.column(align=True)
     for n in names:
         c.prop(m, n)
@@ -1753,7 +1763,7 @@ def _props(layout, m, names, title=None):
 
 
 class MECH_PT_obj_shift_shaft(_Sub, bpy.types.Panel):
-    bl_label = "Eixo de câmbio"
+    bl_label = "Shift Shaft"
 
     @classmethod
     def poll(cls, context):
@@ -1763,15 +1773,15 @@ class MECH_PT_obj_shift_shaft(_Sub, bpy.types.Panel):
         m = context.active_object.mech
         L = self.layout
         _props(L, m, ("ss_length", "ss_r"))
-        _props(L, m, ("ss_spl_len", "ss_spl_r", "ss_spl_count", "ss_spl_depth"), "Ponta do pedal (estrias)")
-        b = _props(L, m, ("ss_arm_pos", "ss_arm_len", "ss_arm_w", "ss_arm_t", "ss_arm_angle"), "Braço")
+        _props(L, m, ("ss_spl_len", "ss_spl_r", "ss_spl_count", "ss_spl_depth"), "Pedal End (splines)")
+        b = _props(L, m, ("ss_arm_pos", "ss_arm_len", "ss_arm_w", "ss_arm_t", "ss_arm_angle"), "Arm")
         bb = b.box()
         bb.prop(m, "ss_arm_custom")
         if m.ss_arm_custom:
             bb.operator("mech.refresh_custom_mesh", icon='FILE_REFRESH')
-            bb.label(text="Origem = centro do eixo; +X = braço; XY = plano do braço", icon='INFO')
-            bb.label(text="Janelas não são recortadas na malha própria", icon='INFO')
-        b.prop(m, "ss_window", text="Janelas no braço")
+            bb.label(text="Origin = shaft center; +X = arm; XY = arm plane", icon='INFO')
+            bb.label(text="Windows are not cut into the custom mesh", icon='INFO')
+        b.prop(m, "ss_window", text="Windows in the Arm")
         if m.ss_window:
             b.prop(m, "ss_win_shape", expand=True)
             _props(b, m, ("ss_windows", "ss_win_pos", "ss_win_len", "ss_win_w", "ss_win_gap")
@@ -1787,7 +1797,7 @@ class MECH_PT_obj_shift_shaft(_Sub, bpy.types.Panel):
                 bb.prop(m, pre + "_end", expand=True)
             else:
                 if getattr(m, pre + "_where") == 'WINDOW':
-                    bb.label(text="Sem janelas: fica na borda", icon='INFO')
+                    bb.label(text="No windows: it stays on the edge", icon='INFO')
                 if pre == "ss_stab":
                     bb.prop(m, "ss_stab_style", expand=True)
                 bb.prop(m, pre + "_side", expand=True)
@@ -1798,12 +1808,12 @@ class MECH_PT_obj_shift_shaft(_Sub, bpy.types.Panel):
             if pre == "ss_stab":
                 c.prop(m, "ss_stab_size")
             c.prop(m, pre + "_h")
-        b.prop(m, "ss_claw", text="Dedos simples na ponta")
+        b.prop(m, "ss_claw", text="Simple Fingers at the Tip")
         if m.ss_claw:
             _props(b, m, ("ss_claw_gap", "ss_claw_w", "ss_claw_len"))
         b.operator("mech.add_shift_claw", icon='SNAP_MIDPOINT')
         b = L.box()
-        b.prop(m, "ss_spring", text="Mola de retorno")
+        b.prop(m, "ss_spring", text="Return Spring")
         if m.ss_spring:
             _props(b, m, ("ss_spring_pos", "ss_spring_r", "ss_spring_wire", "ss_spring_turns", "ss_spring_gap",
                           "ss_spring_leg", "ss_spring_open"))
@@ -1813,15 +1823,15 @@ class MECH_PT_obj_shift_shaft(_Sub, bpy.types.Panel):
             _props(b, m, ("ss_lever_len", "ss_lever_angle", "ss_lever_tilt", "ss_lever_w", "ss_peg_len"))
             b.prop(m, "ss_peg_side", expand=True)
         b = L.box()
-        b.label(text="Movimento")
+        b.label(text="Motion")
         b.prop(m, "ss_pedal", slider=True)
         _props(b, m, ("ss_stroke", "ss_invert"))
-        b.label(text="Trambulador em 'Pedal': o pedal troca as marchas", icon='INFO')
-        b.label(text="Trambulador em 'Posição': o pedal acompanha as trocas")
+        b.label(text="Drum set to 'Pedal': the pedal changes gears", icon='INFO')
+        b.label(text="Drum set to 'Position': the pedal follows the shifts")
 
 
 class MECH_PT_obj_tire(_Sub, bpy.types.Panel):
-    bl_label = "Pneu"
+    bl_label = "Tire"
 
     @classmethod
     def poll(cls, context):
@@ -1833,12 +1843,12 @@ class MECH_PT_obj_tire(_Sub, bpy.types.Panel):
         L.prop(m, "ty_preset")
         L.prop(m, "ty_kind", expand=True)
         W = m.ty_width * 1000
-        L.label(text="Medida: %.0f/%.0f R%.1f   Ø externo %.0f mm" % (
+        L.label(text=tr("Size: %.0f/%.0f R%.1f   Outer Ø %.0f mm") % (
             W, m.ty_aspect, m.ty_rim_d / 0.0254, (m.ty_rim_d + 2 * m.ty_width * m.ty_aspect / 100) * 1000))
-        _props(L, m, ("ty_width", "ty_aspect", "ty_rim_d"), "Medidas")
-        _props(L, m, ("ty_crown", "ty_tread_w", "ty_bead_w", "ty_wall"), "Forma")
+        _props(L, m, ("ty_width", "ty_aspect", "ty_rim_d"), "Dimensions")
+        _props(L, m, ("ty_crown", "ty_tread_w", "ty_bead_w", "ty_wall"), "Shape")
         b = L.box()
-        b.label(text="Sulcos")
+        b.label(text="Tread Grooves")
         b.prop(m, "ty_pattern", text="")
         if m.ty_pattern != 'NONE':
             c = b.column(align=True)
@@ -1851,11 +1861,11 @@ class MECH_PT_obj_tire(_Sub, bpy.types.Panel):
                 c.prop(m, "ty_lat_w")
             if m.ty_pattern in {'DIRECTIONAL', 'MOTO_SPORT'}:
                 c.prop(m, "ty_sweep")
-        _props(L, m, ("ty_quality", "ty_quality_x"), "Malha")
+        _props(L, m, ("ty_quality", "ty_quality_x"), "Mesh")
 
 
 class MECH_PT_obj_rim(_Sub, bpy.types.Panel):
-    bl_label = "Aro / roda"
+    bl_label = "Rim / Wheel"
 
     @classmethod
     def poll(cls, context):
@@ -1865,10 +1875,10 @@ class MECH_PT_obj_rim(_Sub, bpy.types.Panel):
         m = context.active_object.mech
         L = self.layout
         L.prop(m, "rm_kind", expand=True)
-        L.label(text="Aro %.1f\" × %.2f\"" % (m.rm_d / 0.0254, m.rm_w / 0.0254))
-        _props(L, m, ("rm_d", "rm_w", "rm_flange_h", "rm_thick", "rm_well"), "Aro")
+        L.label(text=tr("Rim %.1f\" × %.2f\"") % (m.rm_d / 0.0254, m.rm_w / 0.0254))
+        _props(L, m, ("rm_d", "rm_w", "rm_flange_h", "rm_thick", "rm_well"), "Rim")
         b = L.box()
-        b.label(text="Raios")
+        b.label(text="Spokes")
         b.prop(m, "rm_style", text="")
         c = b.column(align=True)
         c.prop(m, "rm_spokes")
@@ -1876,11 +1886,11 @@ class MECH_PT_obj_rim(_Sub, bpy.types.Panel):
             for n in ("rm_spoke_w", "rm_spoke_t", "rm_spoke_curve", "rm_split"):
                 c.prop(m, n)
         elif m.rm_style == 'WIRE':
-            c.prop(m, "rm_spoke_w", text="Diâmetro do raio")
+            c.prop(m, "rm_spoke_w", text="Spoke Diameter")
             c.prop(m, "rm_cross")
         else:
-            c.prop(m, "rm_spoke_t", text="Espessura do disco")
-        b = _props(L, m, ("rm_hub_r", "rm_hub_w", "rm_bore", "rm_offset"), "Cubo")
+            c.prop(m, "rm_spoke_t", text="Disc Thickness")
+        b = _props(L, m, ("rm_hub_r", "rm_hub_w", "rm_bore", "rm_offset"), "Hub")
         if m.rm_kind == 'CAR':
             _props(b, m, ("rm_lugs", "rm_pcd", "rm_lug_r"))
         b = L.box()
@@ -1904,7 +1914,7 @@ class MECH_UL_cam_lobes(bpy.types.UIList):
 
 
 class MECH_PT_obj_camshaft(_Sub, bpy.types.Panel):
-    bl_label = "Eixo de comando"
+    bl_label = "Camshaft"
 
     @classmethod
     def poll(cls, context):
@@ -1915,9 +1925,9 @@ class MECH_PT_obj_camshaft(_Sub, bpy.types.Panel):
         L = self.layout
         L.prop(m, "cam_style")
         _props(L, m, ("cam_length", "cam_front_ext", "cam_back_ext", "cam_r"))
-        b = _props(L, m, ("cam_journals", "cam_journal_r", "cam_journal_w"), "Mancais lisos")
+        b = _props(L, m, ("cam_journals", "cam_journal_r", "cam_journal_w"), "Plain Journals")
         b = L.box()
-        b.label(text="Pontas")
+        b.label(text="Ends")
         b.prop(m, "cam_end_front")
         b.prop(m, "cam_end_back")
         ends = {m.cam_end_front, m.cam_end_back}
@@ -1932,7 +1942,7 @@ class MECH_PT_obj_camshaft(_Sub, bpy.types.Panel):
             c.prop(m, "cam_nose_r")
             c.prop(m, "cam_nose_len")
         c.prop(m, "cam_bore")
-        L.label(text="Ressaltos:")
+        L.label(text="Lobes:")
         row = L.row()
         row.template_list("MECH_UL_cam_lobes", "", m, "cam_lobes", m, "cam_lobe_active", rows=3)
         col = row.column(align=True)
@@ -1943,11 +1953,11 @@ class MECH_PT_obj_camshaft(_Sub, bpy.types.Panel):
             b = L.box()
             b.prop(lb, "name", text="")
             _props(b, lb, ("z", "angle", "lift", "duration", "base_r", "width"))
-        L.label(text="Ligue: Came → válvula (escolha o ressalto)", icon='INFO')
+        L.label(text="Connect: Cam → Valve (choose the lobe)", icon='INFO')
 
 
 class MECH_PT_obj_valve(_Sub, bpy.types.Panel):
-    bl_label = "Válvula"
+    bl_label = "Valve"
 
     @classmethod
     def poll(cls, context):
@@ -1957,30 +1967,30 @@ class MECH_PT_obj_valve(_Sub, bpy.types.Panel):
         m = context.active_object.mech
         L = self.layout
         _props(L, m, ("vl_head_r", "vl_head_t", "vl_stem_r", "vl_stem_len"))
-        _props(L, m, ("vl_retainer", "vl_spring", "vl_spring_turns"), "Prato e mola (presa à válvula)")
-        b = _props(L, m, ("vl_bucket", "vl_bucket_r"), "Tucho")
+        _props(L, m, ("vl_retainer", "vl_spring", "vl_spring_turns"), "Retainer and Spring (attached to the valve)")
+        b = _props(L, m, ("vl_bucket", "vl_bucket_r"), "Tappet")
         if context.active_object.get("mech_engine_root"):
-            L.label(text="Mudanças aqui ficam mesmo refazendo o motor", icon='INFO')
-            L.label(text="Para medir a folga do pistão use o painel do motor")
+            L.label(text="Changes made here are kept even when the engine is rebuilt", icon='INFO')
+            L.label(text="To measure the piston clearance use the engine panel")
 
 
 def _spring_anchor_box(L, m, title=None):
     b = L.box()
     if title:
-        b.label(text=title)
+        b.label(text=title, text_ctxt="Mechanics")
     b.prop(m, "sp_anchor_on")
     if m.sp_anchor_on:
-        b.prop(m, "sp_anchor", text="Presa em")
+        b.prop(m, "sp_anchor", text="Attached To")
         c = b.column(align=True)
         for ax in "xyz":
             c.prop(m, "sp_anchor_" + ax)
         if m.sp_anchor is None:
-            b.label(text="Coordenadas do mundo (vazio = sem peça)", icon='INFO')
+            b.label(text="World coordinates (empty = no part)", icon='INFO')
     return b
 
 
 class MECH_PT_obj_spring(_Sub, bpy.types.Panel):
-    bl_label = "Mola"
+    bl_label = "Spring"
 
     @classmethod
     def poll(cls, context):
@@ -1992,7 +2002,7 @@ class MECH_PT_obj_spring(_Sub, bpy.types.Panel):
         L = self.layout
         _props(L, m, ("sp_r", "sp_wire", "sp_turns", "sp_dead", "sp_hooks"))
         b = L.box()
-        b.label(text="A ponta de cima segue:")
+        b.label(text="The upper end follows:")
         b.prop(m, "sp_target", text="")
         if m.sp_target is not None:
             c = b.column(align=True)
@@ -2003,11 +2013,11 @@ class MECH_PT_obj_spring(_Sub, bpy.types.Panel):
             b.prop(m, "sp_free")
         _spring_anchor_box(L, m)
         from . import springs
-        L.label(text="Comprimento agora: %.1f mm" % (springs.current_length(o) * 1000))
+        L.label(text=tr("Current length: %.1f mm") % (springs.current_length(o) * 1000))
 
 
 class MECH_PT_obj_rocker(_Sub, bpy.types.Panel):
-    bl_label = "Balancim"
+    bl_label = "Rocker Arm"
 
     @classmethod
     def poll(cls, context):
@@ -2019,7 +2029,7 @@ class MECH_PT_obj_rocker(_Sub, bpy.types.Panel):
 
 
 class MECH_PT_obj_pushrod(_Sub, bpy.types.Panel):
-    bl_label = "Vareta"
+    bl_label = "Pushrod"
 
     @classmethod
     def poll(cls, context):
@@ -2031,7 +2041,7 @@ class MECH_PT_obj_pushrod(_Sub, bpy.types.Panel):
 
 
 class MECH_PT_engine_valvetrain(_EngSub, bpy.types.Panel):
-    bl_label = "Comando de válvulas"
+    bl_label = "Valvetrain"
 
     def draw_header(self, context):
         p = engine_root(context.active_object).mech_engine
@@ -2046,7 +2056,7 @@ class MECH_PT_engine_valvetrain(_EngSub, bpy.types.Panel):
         c = L.column(align=True)
         c.prop(p, "vt_valves")
         nin, nex = {2: (1, 1), 3: (2, 1), 4: (2, 2), 5: (3, 2)}[p.vt_valves]
-        c.label(text="%d admissão + %d escape por cilindro · %d válvulas no motor" % (
+        c.label(text=tr("%d intake + %d exhaust per cylinder · %d valves in the engine") % (
             nin, nex, p.vt_valves * p.cylinders))
         if p.vt_type != 'OHV':
             c.prop(p, "vt_angle")
@@ -2059,7 +2069,7 @@ class MECH_PT_engine_valvetrain(_EngSub, bpy.types.Panel):
         except Exception:
             D = None
         b = L.box()
-        b.label(text="Válvulas (0 = automático)")
+        b.label(text="Valves (0 = automatic)")
         c = b.column(align=True)
         _auto_prop(c, p, "vt_head_r")
         _auto_prop(c, p, "vt_stem_r")
@@ -2068,11 +2078,11 @@ class MECH_PT_engine_valvetrain(_EngSub, bpy.types.Panel):
         c.prop(p, "vt_clear")
         c.prop(p, "vt_springs")
         if D:
-            b.label(text="Cabeça Ø%.1f / %.1f mm · haste Ø%.1f × %.0f mm" % (
+            b.label(text=tr("Head Ø%.1f / %.1f mm · stem Ø%.1f × %.0f mm") % (
                 D['head_in'] * 2000, D['head_ex'] * 2000, D['stem_r'] * 2000, D['stem_len'] * 1000))
-            b.label(text="Cabeçote a %.1f mm do eixo (folga já calculada)" % (D['deck'] * 1000))
+            b.label(text=tr("Cylinder head %.1f mm from the axis (clearance included)") % (D['deck'] * 1000))
         b = L.box()
-        b.label(text="Ressaltos e comando (0 = automático)")
+        b.label(text="Lobes and camshaft (0 = automatic)")
         c = b.column(align=True)
         _auto_prop(c, p, "vt_lift")
         c.prop(p, "vt_duration")
@@ -2083,25 +2093,25 @@ class MECH_PT_engine_valvetrain(_EngSub, bpy.types.Panel):
             c.prop(p, "vt_cam_side")
         c.prop(p, "vt_cam_style")
         b = L.box()
-        b.label(text="Acionamento (gira na metade do virabrequim)")
+        b.label(text="Drive (rotates at half the crankshaft speed)")
         c = b.column(align=True)
         c.prop(p, "vt_drive", text="")
         if p.vt_drive != 'DIRECT':
             _auto_prop(c, p, "vt_crank_teeth")
             nt = p.vt_crank_teeth or (16 if p.vt_drive != 'BELT' else 18)
-            c.label(text="Comando: %d dentes (2:1)" % (nt * 2))
+            c.label(text=tr("Camshaft: %d teeth (2:1)") % (nt * 2))
             if p.vt_drive == 'CHAIN':
                 c.prop(p, "vt_chain", text="")
             _auto_prop(c, p, "vt_wheel_t")
             c.prop(p, "vt_drive_side", text="")
             c.prop(p, "vt_drive_x")
-        L.label(text="Rodas, comando, válvulas e molas: clique na peça para personalizar", icon='INFO')
+        L.label(text="Wheels, camshaft, valves and springs: click the part to customize it", icon='INFO')
         for k in ("mech_vt_error", "mech_vt_note"):
             if root.get(k):
                 L.label(text=root[k], icon='ERROR')
 
 class MECH_PT_obj_shift_claw(_Sub, bpy.types.Panel):
-    bl_label = "Garra de seleção"
+    bl_label = "Shift Claw"
 
     @classmethod
     def poll(cls, context):
@@ -2114,24 +2124,24 @@ class MECH_PT_obj_shift_claw(_Sub, bpy.types.Panel):
         b.prop(m, "sc_custom")
         if m.sc_custom:
             b.operator("mech.refresh_custom_mesh", icon='FILE_REFRESH')
-            b.label(text="Origem = pino da garra; +X = para a boca", icon='INFO')
-        _props(L, m, ("sc_t", "sc_lift"), "Placa")
+            b.label(text="Origin = claw pin; +X = towards the jaw", icon='INFO')
+        _props(L, m, ("sc_t", "sc_lift"), "Plate")
         if not m.sc_custom:
-            _props(L, m, ("sc_body_r", "sc_pivot_r"), "Corpo e pino")
+            _props(L, m, ("sc_body_r", "sc_pivot_r"), "Body and Pin")
             L.prop(m, "sc_key")
             b = _props(L, m, ("sc_reach", "sc_jaw_r", "sc_jaw_band", "sc_upper_len", "sc_lower_len", "sc_tip_h"),
-                       "Boca (o pino do trambulador fica no centro)")
+                       "Jaw (the drum pin sits at the center)")
             b.prop(m, "sc_jaw_dir", expand=True)
         b = L.box()
         b.prop(m, "sc_springs")
         if m.sc_springs:
             _props(b, m, ("sc_spring_r", "sc_spring_wire", "sc_spring_turns", "sc_spring_gap", "sc_spring_leg",
                           "sc_spring_leg2", "sc_spring_ang", "sc_spring_open"))
-        L.label(text="Presa no braço do eixo de câmbio (gira junto)", icon='INFO')
+        L.label(text="Attached to the shift shaft arm (rotates with it)", icon='INFO')
 
 
 class MECH_PT_obj_stopper(_Sub, bpy.types.Panel):
-    bl_label = "Alavanca limitadora"
+    bl_label = "Detent Lever"
 
     @classmethod
     def poll(cls, context):
@@ -2141,7 +2151,7 @@ class MECH_PT_obj_stopper(_Sub, bpy.types.Panel):
         m = context.active_object.mech
         L = self.layout
         _props(L, m, ("st_len", "st_w", "st_t", "st_boss_r", "st_hole_r"))
-        _props(L, m, ("st_roll_r", "st_roll_w"), "Rolete")
+        _props(L, m, ("st_roll_r", "st_roll_w"), "Roller")
         _props(L, m, ("st_taper",))
         b = L.box()
         b.prop(m, "st_tab")
@@ -2152,11 +2162,11 @@ class MECH_PT_obj_stopper(_Sub, bpy.types.Panel):
         b.prop(m, "st_mid_boss")
         if m.st_mid_boss:
             _props(b, m, ("st_mid_boss_r", "st_mid_pos"))
-        L.label(text="Conexão: Trambulador → alavanca limitadora", icon='INFO')
+        L.label(text="Connection: Shift Drum → Detent Lever", icon='INFO')
         o = context.active_object
         for sp in context.scene.objects:
             if sp.type == 'MESH' and sp.mech.gen_kind == 'SPRING' and sp.mech.sp_target == o:
-                _spring_anchor_box(L, sp.mech, "Mola: %s (ponta fixa)" % sp.name)
+                _spring_anchor_box(L, sp.mech, tr("Spring: %s (fixed end)") % sp.name)
 
 
 _classes = (

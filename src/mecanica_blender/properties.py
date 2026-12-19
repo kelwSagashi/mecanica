@@ -5,78 +5,70 @@ from bpy.props import (
     BoolProperty, EnumProperty, FloatProperty, FloatVectorProperty, IntProperty,
     PointerProperty, StringProperty, CollectionProperty,
 )
+from .i18n import PROP_CTX
 
 ROLE_ITEMS = [
-    ('NONE', "Nenhum", "Objeto não participa do mecanismo"),
-    ('GEAR', "Engrenagem", "Gira em torno do eixo; usa número de dentes e módulo"),
-    ('ROTOR', "Peça rotativa", "Eixo, polia, manivela, came, alavanca, roda... gira em torno do eixo"),
-    ('RACK', "Cremalheira", "Barra dentada que desliza ao longo do eixo"),
-    ('SLIDER', "Peça deslizante", "Pistão, luva, seguidor, carro... desliza ao longo do eixo"),
-    ('ROD', "Biela", "Posicionada automaticamente por uma conexão Biela-Manivela"),
-    ('FIXED', "Fixa (não se move)", "Eixo fixo, carcaça, bloco do motor, anel externo de rolamento..."),
+    ('NONE', "None", "The object does not take part in the mechanism"),
+    ('GEAR', "Gear", "Rotates around its axis; uses number of teeth and module"),
+    ('ROTOR', "Rotating Part", "Shaft, pulley, crank, cam, lever, wheel... rotates around its axis"),
+    ('RACK', "Rack", "Toothed bar that slides along its axis"),
+    ('SLIDER', "Sliding Part", "Piston, sleeve, follower, carriage... slides along its axis"),
+    ('ROD', "Connecting Rod", "Positioned automatically by a Crank-slider connection"),
+    ('FIXED', "Fixed (does not move)", "Fixed shaft, housing, engine block, outer ring of a bearing..."),
 ]
 
 AXIS_SPACE_ITEMS = [
-    ('LOCAL', "Local", "O eixo acompanha a rotação da peça (eixo do próprio objeto)"),
-    ('WORLD', "Global", "O eixo é X, Y ou Z do mundo, não importa como a peça está girada"),
+    ('LOCAL', "Local", "The axis follows the part's rotation (the object's own axis)"),
+    ('WORLD', "Global", "The axis is the world X, Y or Z, no matter how the part is rotated"),
 ]
 
 AXIS_ITEMS = [
-    ('X', "X", "Eixo X local"),
-    ('Y', "Y", "Eixo Y local"),
-    ('Z', "Z", "Eixo Z local"),
+    ('X', "X", "Local X axis"),
+    ('Y', "Y", "Local Y axis"),
+    ('Z', "Z", "Local Z axis"),
 ]
 
 MOTOR_ITEMS = [
-    ('CONSTANT', "Velocidade constante", "Gira (RPM) ou desliza (unidades/s) a velocidade constante"),
-    ('OSCILLATE', "Oscilante", "Vai e volta em forma senoidal"),
-    ('MANUAL', "Manual / animado", "Use o valor 'Posição do motor' e anime-o com keyframes"),
-    ('DRAG', "Arrastar com o mouse", "Mova/gire a peça com G ou R: o movimento fica preso ao eixo escolhido "
-                                     "e o resto do mecanismo acompanha"),
+    ('CONSTANT', "Constant Speed", "Rotates (RPM) or slides (units/s) at constant speed"),
+    ('OSCILLATE', "Oscillating", "Goes back and forth following a sine wave"),
+    ('MANUAL', "Manual / Animated", "Use the 'Motor Position' value and animate it with keyframes"),
+    ('DRAG', "Drag with the Mouse", "Move/rotate the part with G or R: the motion is locked to the chosen axis and the rest of the mechanism follows"),
 ]
 
 LINK_ITEMS = [
-    ('GEAR', "Engrenamento externo", "Duas engrenagens de dentes externos (giram em sentidos opostos)", 'MESH_CIRCLE', 0),
-    ('GEAR_INTERNAL', "Engrenagem interna", "Pinhão dentro de uma coroa de dentes internos (mesmo sentido)", 'MESH_TORUS', 1),
-    ('COAXIAL', "Mesmo eixo (solidárias)", "Peças presas no mesmo eixo giram juntas", 'LINKED', 2),
-    ('BELT', "Correia / corrente", "Polias ou rodas dentadas ligadas por correia ou corrente", 'MOD_CURVE', 3),
-    ('RACK', "Pinhão-cremalheira", "Rotação do pinhão <-> translação da cremalheira", 'MOD_ARRAY', 4),
-    ('WORM', "Sem-fim / coroa", "Parafuso sem-fim acionando uma coroa (não reversível)", 'MOD_SCREW', 5),
-    ('RATIO', "Relação livre", "Alvo = origem x relação + deslocamento (rotação ou translação)", 'DRIVER', 6),
-    ('CRANK', "Biela-manivela", "Manivela/virabrequim que move um pistão através de uma biela", 'CON_PIVOT', 7),
-    ('CONTACT', "Contato (empurrar)", "A origem só empurra o alvo quando toca nele", 'MOD_PHYSICS', 8),
-    ('ATTACH', "Prender (fixar)", "O alvo fica preso à origem e acompanha todo o seu movimento "
-                                  "(contrapeso no virabrequim, rolamento no eixo, peça parafusada)", 'PINNED', 9),
-    ('DOG', "Embreagem de garras", "Peças no mesmo eixo com dentes/entalhes laterais: giram juntas quando "
-                                   "encostam as faces (garras dentro dos entalhes)", 'SNAP_FACE', 11),
-    ('BEARING', "Rolamento (esferas)", "Gira a gaiola com as esferas na velocidade correta entre o anel "
-                                       "interno (origem) e o externo", 'MESH_UVSPHERE', 10),
-    ('CLUTCH', "Embreagem (fricção)", "Acoplada: o alvo gira junto com a origem. Desacoplada: o alvo fica "
-                                      "livre (parado). Ao acoplar de novo, segue sem pular. Dá para animar",
+    ('GEAR', "External Meshing", "Two gears with external teeth (rotate in opposite directions)", 'MESH_CIRCLE', 0),
+    ('GEAR_INTERNAL', "Internal Gear", "Pinion inside a ring gear with internal teeth (same direction)", 'MESH_TORUS', 1),
+    ('COAXIAL', "Same Axis (rigid)", "Parts fixed on the same shaft rotate together", 'LINKED', 2),
+    ('BELT', "Belt / Chain", "Pulleys or sprockets linked by a belt or chain", 'MOD_CURVE', 3),
+    ('RACK', "Rack and Pinion", "Pinion rotation <-> rack translation", 'MOD_ARRAY', 4),
+    ('WORM', "Worm Drive", "Worm screw driving a worm wheel (not reversible)", 'MOD_SCREW', 5),
+    ('RATIO', "Free Ratio", "Target = source x ratio + offset (rotation or translation)", 'DRIVER', 6),
+    ('CRANK', "Crank-slider", "Crank/crankshaft that moves a piston through a connecting rod", 'CON_PIVOT', 7),
+    ('CONTACT', "Contact (push)", "The source pushes the target only when it touches it", 'MOD_PHYSICS', 8),
+    ('ATTACH', "Attach (fix)", "The target is fixed to the source and follows all of its motion (counterweight on the crankshaft, bearing on the shaft, bolted part)", 'PINNED', 9),
+    ('DOG', "Dog Clutch", "Parts on the same axis with side teeth/slots: they rotate together when the faces touch (dogs inside the slots)", 'SNAP_FACE', 11),
+    ('BEARING', "Bearing (balls)", "Rotates the cage with the balls at the correct speed between the inner ring (source) and the outer ring", 'MESH_UVSPHERE', 10),
+    ('CLUTCH', "Clutch (friction)", "Engaged: the target rotates with the source. Disengaged: the target is free (stopped). When engaged again it follows without jumping. Can be animated",
      'AUTOMERGE_ON', 12),
-    ('SHIFT_SHAFT', "Trambulador → eixo de câmbio", "O eixo de câmbio (pedal) gira e volta a cada troca do "
-                                                    "trambulador, no sentido da troca", 'SORT_DESC', 15),
-    ('CAM', "Came → válvula", "O ressalto do eixo de comando abre a válvula (sobe e desce conforme o perfil)",
+    ('SHIFT_SHAFT', "Shift Drum → Shift Shaft", "The shift shaft (pedal) turns and returns at each drum shift, in the direction of the shift", 'SORT_DESC', 15),
+    ('CAM', "Cam → Valve", "The camshaft lobe opens the valve (rises and falls following the profile)",
      'IPO_EASE_IN_OUT', 16),
-    ('ROCKER', "Válvula → balancim", "O balancim gira junto com a válvula (abre o quanto a válvula desce)",
+    ('ROCKER', "Valve → Rocker Arm", "The rocker arm turns with the valve (opens as much as the valve goes down)",
      'DRIVER_ROTATIONAL_DIFFERENCE', 17),
-    ('DETENT', "Trambulador → alavanca limitadora", "O rolete da alavanca acompanha o perfil da estrela "
-                                                     "(sobe nos picos e assenta nos vales)", 'MOD_SMOOTH', 18),
-    ('SHIFT_DRUM', "Trambulador → garfo", "O giro do trambulador move o garfo ao longo do eixo dele, "
-                                         "seguindo a canaleta escolhida", 'FORCE_HARMONIC', 13),
-    ('FORK_SLIDE', "Garfo → engrenagem deslizante", "A engrenagem anda junto com o garfo ao longo do "
-                                                   "próprio eixo, sem deixar de girar", 'ARROW_LEFTRIGHT', 14),
+    ('DETENT', "Shift Drum → Detent Lever", "The lever roller follows the star profile (rises on the peaks and settles in the valleys)", 'MOD_SMOOTH', 18),
+    ('SHIFT_DRUM', "Shift Drum → Fork", "The drum rotation moves the fork along its axis, following the chosen groove", 'FORCE_HARMONIC', 13),
+    ('FORK_SLIDE', "Fork → Sliding Gear", "The gear travels with the fork along its own axis without ceasing to rotate", 'ARROW_LEFTRIGHT', 14),
 ]
 
 CONTACT_MODE_ITEMS = [
-    ('STAY', "Fica onde foi empurrada", "A peça é empurrada e permanece na nova posição (atrito)"),
-    ('SPRING', "Volta (mola)", "A peça volta para o repouso quando não há contato (seguidor de came, tucho)"),
+    ('STAY', "Stays Where It Was Pushed", "The part is pushed and stays in the new position (friction)"),
+    ('SPRING', "Returns (spring)", "The part returns to rest when there is no contact (cam follower, tappet)"),
 ]
 
 DIR_ITEMS = [
-    ('AUTO', "Automático", "Escolhe o lado que exige menor deslocamento"),
-    ('POS', "Positivo", "A peça só pode ser empurrada no sentido positivo do eixo"),
-    ('NEG', "Negativo", "A peça só pode ser empurrada no sentido negativo do eixo"),
+    ('AUTO', "Automatic", "Picks the side that requires the smallest displacement"),
+    ('POS', "Positive", "The part can only be pushed in the positive direction of the axis"),
+    ('NEG', "Negative", "The part can only be pushed in the negative direction of the axis"),
 ]
 
 
@@ -101,9 +93,9 @@ def _geom_update(self, context):
 
 
 TOOTH_MODES = [
-    ('EXTERNAL', "Externos", "Dentes por fora"),
-    ('INTERNAL', "Internos (coroa)", "Só dentes por dentro"),
-    ('BOTH', "Externos e internos", "Dentes por fora e por dentro"),
+    ('EXTERNAL', "External", "Teeth on the outside"),
+    ('INTERNAL', "Internal (ring gear)", "Teeth on the inside only"),
+    ('BOTH', "External and Internal", "Teeth on the outside and on the inside"),
 ]
 
 
@@ -235,30 +227,30 @@ def _set_ided(self, v):
 
 
 SECTION_KINDS = [
-    ('CYL', "Cilindro", "Trecho redondo (use um raio maior para saliência/colar, menor para canal)", 'MESH_CYLINDER', 0),
-    ('CONE', "Cone (transição)", "Muda do raio para o raio final ao longo do trecho", 'MESH_CONE', 1),
-    ('HEX', "Sextavado", "", 'SEQ_CHROMA_SCOPE', 2),
-    ('SQUARE', "Quadrado", "", 'MESH_PLANE', 3),
-    ('SPLINE', "Estriado", "Eixo com estrias (ranhuras retas)", 'ALIGN_JUSTIFY', 4),
-    ('FLAT', "Plano em D", "Redondo com uma face plana", 'MESH_CIRCLE', 5),
-    ('GEAR', "Engrenagem embutida", "Dentes de engrenagem no próprio eixo (engrena com as outras peças)",
+    ('CYL', "Cylinder", "Round segment (use a larger radius for a shoulder/collar, smaller for a groove)", 'MESH_CYLINDER', 0),
+    ('CONE', "Cone (transition)", "Changes from the radius to the end radius along the segment", 'MESH_CONE', 1),
+    ('HEX', "Hexagonal", "", 'SEQ_CHROMA_SCOPE', 2),
+    ('SQUARE', "Square", "", 'MESH_PLANE', 3),
+    ('SPLINE', "Splined", "Shaft with splines (straight grooves)", 'ALIGN_JUSTIFY', 4),
+    ('FLAT', "D Flat", "Round with one flat face", 'MESH_CIRCLE', 5),
+    ('GEAR', "Built-in Gear", "Gear teeth on the shaft itself (meshes with other parts)",
      'MESH_CIRCLE', 6),
-    ('GROOVE', "Entalhe (canal)", "Canal em volta do eixo: reto, em V ou redondo", 'MOD_THICKNESS', 7),
-    ('RING', "Anel (com canal)", "Canal com um anel de retenção encaixado", 'MESH_TORUS', 8),
-    ('THREAD', "Rosca", "Rosca helicoidal (passo e profundidade)", 'MOD_SCREW', 9),
-    ('KEYWAY', "Rasgo de chaveta", "Redondo com um rasgo reto para chaveta", 'SNAP_EDGE', 10),
+    ('GROOVE', "Notch (groove)", "Groove around the shaft: square, V or round", 'MOD_THICKNESS', 7),
+    ('RING', "Ring (with groove)", "Groove with a retaining ring fitted in it", 'MESH_TORUS', 8),
+    ('THREAD', "Thread", "Helical thread (pitch and depth)", 'MOD_SCREW', 9),
+    ('KEYWAY', "Keyway", "Round with a straight slot for a key", 'SNAP_EDGE', 10),
 ]
 
 EDGE_ITEMS = [
-    ('NONE', "Reta", "Borda viva"),
-    ('CHAMFER', "Chanfro", "Corte a 45°"),
-    ('ROUND', "Arredondada", "Bevel redondo (raio)"),
+    ('NONE', "Sharp", "Sharp edge"),
+    ('CHAMFER', "Chamfer", "45° cut"),
+    ('ROUND', "Rounded", "Round bevel (radius)"),
 ]
 
 GROOVE_SHAPES = [
-    ('SQUARE', "Reto", "Canal de fundo reto"),
-    ('V', "Em V", "Canal em V"),
-    ('ROUND', "Redondo", "Canal de fundo redondo"),
+    ('SQUARE', "Square Bottom", "Groove with a flat bottom"),
+    ('V', "V Groove", "V-shaped groove"),
+    ('ROUND', "Round", "Groove with a round bottom"),
 ]
 
 
@@ -299,7 +291,7 @@ def _sp_anchor_upd(self, context):
     try:
         springs.update_spring(self.id_data, force=True)
     except Exception as e:
-        print("[Mecânica] mola:", e)
+        print("[Mechanics] spring:", e)
 
 
 def _sp_anchor_toggle(self, context):
@@ -321,73 +313,73 @@ def _sp_anchor_obj(self, context):
 
 class MECH_ShaftSection(bpy.types.PropertyGroup):
     """Um trecho do eixo."""
-    kind: EnumProperty(name="Tipo", items=SECTION_KINDS, default='CYL', update=_section_update)
-    length: FloatProperty(name="Comprimento", default=0.5, min=0.001, unit='LENGTH', update=_section_update)
-    radius: FloatProperty(name="Raio", default=0.1, min=0.001, unit='LENGTH', update=_section_update)
-    radius_end: FloatProperty(name="Raio final", default=0.05, min=0.001, unit='LENGTH', update=_section_update)
-    count: IntProperty(name="Estrias", default=8, min=3, max=64, update=_section_update)
-    depth: FloatProperty(name="Profundidade", default=0.02, min=0.0, unit='LENGTH', update=_section_update,
-                         description="Profundidade das estrias / do plano")
-    teeth: IntProperty(name="Dentes", default=12, min=4, max=400, update=_section_update)
-    module: FloatProperty(name="Módulo", default=0.05, min=0.001, precision=4, unit='LENGTH', update=_section_update)
-    pressure: FloatProperty(name="Ângulo de pressão", default=20.0, min=10.0, max=35.0, update=_section_update)
-    skew: FloatProperty(name="Hélice", default=0.0, subtype='ANGLE', update=_section_update)
+    kind: EnumProperty(name="Type", items=SECTION_KINDS, default='CYL', update=_section_update, **PROP_CTX)
+    length: FloatProperty(name="Length", default=0.5, min=0.001, unit='LENGTH', update=_section_update)
+    radius: FloatProperty(name="Radius", default=0.1, min=0.001, unit='LENGTH', update=_section_update)
+    radius_end: FloatProperty(name="End Radius (cone)", default=0.05, min=0.001, unit='LENGTH', update=_section_update)
+    count: IntProperty(name="Number of Splines", default=8, min=3, max=64, update=_section_update, **PROP_CTX)
+    depth: FloatProperty(name="Depth", default=0.02, min=0.0, unit='LENGTH', update=_section_update,
+                         description="Depth of the splines / of the flat")
+    teeth: IntProperty(name="Teeth", default=12, min=4, max=400, update=_section_update)
+    module: FloatProperty(name="Module", default=0.05, min=0.001, precision=4, unit='LENGTH', update=_section_update)
+    pressure: FloatProperty(name="Pressure Angle", default=20.0, min=10.0, max=35.0, update=_section_update)
+    skew: FloatProperty(name="Helix", default=0.0, subtype='ANGLE', update=_section_update)
     # engrenagem embutida: as mesmas opções da engrenagem
-    g_dim_mode: EnumProperty(name="Medidas por", items=[
-        ('MODULE', "Módulo", "Dentes e módulo"),
-        ('DIRECT', "Medidas diretas", "Raio, adendo e dedendo em unidades (como o Add Gear)")],
+    g_dim_mode: EnumProperty(name="Dimensions By", items=[
+        ('MODULE', "Module", "Teeth and Module"),
+        ('DIRECT', "Direct Dimensions", "Radius, addendum and dedendum in units (like Add Gear)")],
         default='MODULE', update=_section_update)
-    g_head: FloatProperty(name="Adendo extra", default=0.0, min=-1.0, max=3.0, update=_section_update,
-                          description="Adendo além de 1 módulo (−1 = ponta no raio primitivo)")
-    g_clearance: FloatProperty(name="Folga de fundo", default=0.25, min=-0.95, max=3.0, update=_section_update,
-                               description="Dedendo além de 1 módulo (negativo = dente mais baixo)")
-    g_backlash: FloatProperty(name="Folga (% do módulo)", default=5.0, min=0.0, max=40.0, update=_section_update)
-    g_shift: FloatProperty(name="Deslocamento de perfil", default=0.0, soft_min=-0.5, soft_max=0.8,
+    g_head: FloatProperty(name="Extra Addendum", default=0.0, min=-1.0, max=3.0, update=_section_update,
+                          description="Addendum beyond 1 module (−1 = tip at the pitch radius)")
+    g_clearance: FloatProperty(name="Root Clearance", default=0.25, min=-0.95, max=3.0, update=_section_update,
+                               description="Dedendum beyond 1 module (negative = shorter tooth)")
+    g_backlash: FloatProperty(name="Backlash (% of module)", default=5.0, min=0.0, max=40.0, update=_section_update)
+    g_shift: FloatProperty(name="Profile Shift", default=0.0, soft_min=-0.5, soft_max=0.8,
                            update=_section_update)
-    g_undercut: BoolProperty(name="Rebaixo (undercut)", default=False, update=_section_update)
-    g_samples: IntProperty(name="Qualidade do perfil", default=6, min=3, max=30, update=_section_update)
-    g_cone: FloatProperty(name="Ângulo cônico", default=0.0, subtype='ANGLE', soft_min=-0.8, soft_max=0.8,
-                          update=_section_update, description="Dentes afinando ao longo do trecho (engrenagem cônica)")
-    g_radius: FloatProperty(name="Raio", unit='LENGTH', get=_sg_get_r, set=_sg_set_r,
-                            description="Raio primitivo (o módulo é calculado)")
-    g_addendum: FloatProperty(name="Adendo", unit='LENGTH', get=_sg_get_add, set=_sg_set_add,
-                              description="Da linha primitiva até a ponta do dente")
-    g_dedendum: FloatProperty(name="Dedendo", unit='LENGTH', get=_sg_get_ded, set=_sg_set_ded,
-                              description="Da linha primitiva até a base do dente")
-    width: FloatProperty(name="Largura", default=0.03, min=0.0005, unit='LENGTH', update=_section_update,
-                         description="Largura do canal / do anel / do rasgo")
-    groove_shape: EnumProperty(name="Forma", items=GROOVE_SHAPES, default='SQUARE', update=_section_update)
-    position: FloatProperty(name="Posição", default=0.5, min=0.0, max=1.0, subtype='FACTOR', update=_section_update,
-                            description="Onde fica o canal/anel dentro do trecho (0 = início, 1 = fim)")
-    pitch: FloatProperty(name="Passo", default=0.02, min=0.001, unit='LENGTH', update=_section_update,
-                         description="Avanço da rosca por volta")
-    left: BoolProperty(name="Rosca esquerda", default=False, update=_section_update)
-    edge_start: EnumProperty(name="Borda do início", items=EDGE_ITEMS, default='NONE', update=_section_update)
-    edge_start_size: FloatProperty(name="Tamanho", default=0.01, min=0.0, unit='LENGTH', update=_section_update)
-    edge_end: EnumProperty(name="Borda do fim", items=EDGE_ITEMS, default='NONE', update=_section_update)
-    edge_end_size: FloatProperty(name="Tamanho", default=0.01, min=0.0, unit='LENGTH', update=_section_update)
+    g_undercut: BoolProperty(name="Undercut", default=False, update=_section_update)
+    g_samples: IntProperty(name="Profile Quality", default=6, min=3, max=30, update=_section_update)
+    g_cone: FloatProperty(name="Cone Angle", default=0.0, subtype='ANGLE', soft_min=-0.8, soft_max=0.8,
+                          update=_section_update, description="Teeth tapering along the segment (bevel gear)")
+    g_radius: FloatProperty(name="Radius", unit='LENGTH', get=_sg_get_r, set=_sg_set_r,
+                            description="Pitch radius (the module is calculated)")
+    g_addendum: FloatProperty(name="Addendum", unit='LENGTH', get=_sg_get_add, set=_sg_set_add,
+                              description="From the pitch line to the tooth tip")
+    g_dedendum: FloatProperty(name="Dedendum", unit='LENGTH', get=_sg_get_ded, set=_sg_set_ded,
+                              description="From the pitch line to the tooth root")
+    width: FloatProperty(name="Width", default=0.03, min=0.0005, unit='LENGTH', update=_section_update,
+                         description="Width of the groove / ring / slot")
+    groove_shape: EnumProperty(name="Shape", items=GROOVE_SHAPES, default='SQUARE', update=_section_update, **PROP_CTX)
+    position: FloatProperty(name="Position", default=0.5, min=0.0, max=1.0, subtype='FACTOR', update=_section_update,
+                            description="Where the groove/ring sits within the segment (0 = start, 1 = end)")
+    pitch: FloatProperty(name="Thread Pitch", default=0.02, min=0.001, unit='LENGTH', update=_section_update,
+                         description="Thread advance per turn", **PROP_CTX)
+    left: BoolProperty(name="Left-hand Thread", default=False, update=_section_update)
+    edge_start: EnumProperty(name="Start Edge", items=EDGE_ITEMS, default='NONE', update=_section_update, **PROP_CTX)
+    edge_start_size: FloatProperty(name="Edge Size", default=0.01, min=0.0, unit='LENGTH', update=_section_update)
+    edge_end: EnumProperty(name="End Edge", items=EDGE_ITEMS, default='NONE', update=_section_update, **PROP_CTX)
+    edge_end_size: FloatProperty(name="Edge Size", default=0.01, min=0.0, unit='LENGTH', update=_section_update)
     # só para a interface
-    expanded: BoolProperty(name="Aberta", default=True, options={'SKIP_SAVE'})
-    act_up: BoolProperty(name="Subir", default=False)
-    act_down: BoolProperty(name="Descer", default=False)
-    act_dup: BoolProperty(name="Duplicar", default=False)
-    act_del: BoolProperty(name="Remover", default=False)
+    expanded: BoolProperty(name="Open", default=True, options={'SKIP_SAVE'}, **PROP_CTX)
+    act_up: BoolProperty(name="Move Up", default=False)
+    act_down: BoolProperty(name="Move Down", default=False)
+    act_dup: BoolProperty(name="Duplicate", default=False)
+    act_del: BoolProperty(name="Remove", default=False)
 
 
 # (nome, passo, rolete, largura interna) em mm
 CHAIN_PRESETS = {
-    '415': ("415 (moto, 1/2\")", 12.7, 7.77, 4.76), '420': ("420 (moto)", 12.7, 7.77, 6.35),
-    '428': ("428 (moto 125–150)", 12.7, 8.51, 7.75), '520': ("520 (moto)", 15.875, 10.16, 6.35),
-    '525': ("525 (moto)", 15.875, 10.16, 7.94), '530': ("530 (moto)", 15.875, 10.16, 9.53),
-    '630': ("630 (moto)", 19.05, 11.91, 9.53),
-    'A25': ("ANSI 25", 6.35, 3.30, 3.18), 'A35': ("ANSI 35 (bucha)", 9.525, 5.08, 4.77),
+    '415': ("415 (motorcycle, 1/2\")", 12.7, 7.77, 4.76), '420': ("420 (motorcycle)", 12.7, 7.77, 6.35),
+    '428': ("428 (motorcycle 125–150)", 12.7, 8.51, 7.75), '520': ("520 (motorcycle)", 15.875, 10.16, 6.35),
+    '525': ("525 (motorcycle)", 15.875, 10.16, 7.94), '530': ("530 (motorcycle)", 15.875, 10.16, 9.53),
+    '630': ("630 (motorcycle)", 19.05, 11.91, 9.53),
+    'A25': ("ANSI 25", 6.35, 3.30, 3.18), 'A35': ("ANSI 35 (bushing)", 9.525, 5.08, 4.77),
     'A40': ("ANSI 40", 12.7, 7.92, 7.85), 'A50': ("ANSI 50", 15.875, 10.16, 9.40),
     'A60': ("ANSI 60", 19.05, 11.91, 12.57), 'A80': ("ANSI 80", 25.4, 15.88, 15.75),
     'I08B': ("ISO 08B", 12.7, 8.51, 7.75), 'I10B': ("ISO 10B", 15.875, 10.16, 9.65),
-    'CAM25H': ("Comando 25H (motor de moto)", 6.35, 4.0, 4.0),
+    'CAM25H': ("Timing 25H (motorcycle engine)", 6.35, 4.0, 4.0),
 }
-CHAIN_PRESET_ITEMS = [('CUSTOM', "Personalizada", "Medidas digitadas")] + \
-    [(k, v[0], "passo %.3f mm, rolete %.2f mm, largura %.2f mm" % v[1:]) for k, v in CHAIN_PRESETS.items()]
+CHAIN_PRESET_ITEMS = [('CUSTOM', "Custom Size", "Typed dimensions")] + \
+    [(k, v[0], "pitch %.3f mm, roller %.2f mm, width %.2f mm" % v[1:]) for k, v in CHAIN_PRESETS.items()]
 
 
 _VT_CHAIN_ITEMS = []
@@ -395,7 +387,7 @@ _VT_CHAIN_ITEMS = []
 
 def _vt_chain_items():
     if not _VT_CHAIN_ITEMS:
-        _VT_CHAIN_ITEMS.append(('AUTO', "Automática (pelo tamanho do motor)", ""))
+        _VT_CHAIN_ITEMS.append(('AUTO', "Automatic (from the engine size)", ""))
         for k, v in CHAIN_PRESETS.items():
             _VT_CHAIN_ITEMS.append((k, v[0], ""))
     return _VT_CHAIN_ITEMS
@@ -427,12 +419,11 @@ def _loop_update(self, context):
 
 class MECH_LoopWheel(bpy.types.PropertyGroup):
     """Uma roda (coroa, polia, engrenagem...) por onde passa a corrente/correia, na ordem do percurso."""
-    obj: PointerProperty(name="Roda", type=bpy.types.Object, update=_loop_update)
-    inside: BoolProperty(name="Por fora do laço", default=False, update=_loop_update,
-                         description="A corrente/correia passa pelo outro lado desta roda (esticador pelas costas): "
-                                     "ela gira no sentido contrário")
-    radius: FloatProperty(name="Raio nesta roda", default=0.0, min=0.0, unit='LENGTH', update=_loop_update,
-                          description="Raio do percurso nesta roda (0 = automático pela peça)")
+    obj: PointerProperty(name="Wheel", type=bpy.types.Object, update=_loop_update)
+    inside: BoolProperty(name="Outside the Loop", default=False, update=_loop_update,
+                         description="The chain/belt passes on the other side of this wheel (back-side tensioner): it rotates in the opposite direction")
+    radius: FloatProperty(name="Radius on This Wheel", default=0.0, min=0.0, unit='LENGTH', update=_loop_update,
+                          description="Path radius on this wheel (0 = automatic from the part)")
 
 
 class MECH_SectionSpec(bpy.types.PropertyGroup):
@@ -451,282 +442,280 @@ _clone_section_props()
 
 
 class MECH_ObjectProps(bpy.types.PropertyGroup):
-    role: EnumProperty(name="Tipo de peça", items=ROLE_ITEMS, default='NONE', update=_role_update)
-    axis: EnumProperty(name="Eixo", items=AXIS_ITEMS, default='Z', update=_geom_update,
-                       description="Único eixo em que a peça pode girar (peças que giram) ou deslizar (peças que deslizam)")
-    axis_space: EnumProperty(name="Espaço do eixo", items=AXIS_SPACE_ITEMS, default='LOCAL', update=_generic_update)
+    role: EnumProperty(name="Part Type", items=ROLE_ITEMS, default='NONE', update=_role_update)
+    axis: EnumProperty(name="Axis", items=AXIS_ITEMS, default='Z', update=_geom_update,
+                       description="The only axis on which the part can rotate (rotating parts) or slide (sliding parts)", **PROP_CTX)
+    axis_space: EnumProperty(name="Axis Space", items=AXIS_SPACE_ITEMS, default='LOCAL', update=_generic_update)
 
     # engrenagem
-    teeth: IntProperty(name="Dentes", default=20, min=3, max=1000, update=_geom_update)
-    module: FloatProperty(name="Módulo", default=0.1, min=0.0001, precision=4, unit='LENGTH',
-                          description="Módulo da engrenagem (diâmetro primitivo / número de dentes)",
+    teeth: IntProperty(name="Teeth", default=20, min=3, max=1000, update=_geom_update)
+    module: FloatProperty(name="Module", default=0.1, min=0.0001, precision=4, unit='LENGTH',
+                          description="Gear module (pitch diameter / number of teeth)",
                           update=_geom_update)
-    thickness: FloatProperty(name="Largura / comprimento", default=0.2, min=0.0, unit='LENGTH',
-                             description="Espessura da peça ao longo do eixo (engrenagem: largura da face; eixo: comprimento)",
+    thickness: FloatProperty(name="Width / Length", default=0.2, min=0.0, unit='LENGTH',
+                             description="Part thickness along the axis (gear: face width; shaft: length)",
                              update=_geom_update)
-    internal: BoolProperty(name="Dentes internos (coroa)", default=False, update=_geom_update,
-                           description="Coroa com dentes por dentro (engrenagem interna)")
-    shift: FloatProperty(name="Deslocamento de perfil", default=0.0, soft_min=-1.0, soft_max=1.0,
-                         description="Coeficiente x de deslocamento de perfil (o raio de operação vira (z/2 + x)·m)",
+    internal: BoolProperty(name="Internal Teeth (ring gear)", default=False, update=_geom_update,
+                           description="Ring gear with teeth on the inside (internal gear)")
+    shift: FloatProperty(name="Profile Shift", default=0.0, soft_min=-1.0, soft_max=1.0,
+                         description="Profile shift coefficient x (the operating radius becomes (z/2 + x)·m)",
                          update=_geom_update)
     both_teeth: BoolProperty(default=False)
-    tooth_mode: EnumProperty(name="Dentes", items=TOOTH_MODES, get=_get_tooth_mode, set=_set_tooth_mode)
-    inner_teeth: IntProperty(name="Dentes internos", default=12, min=6, max=400, update=_geom_update)
-    inner_module: FloatProperty(name="Módulo interno", default=0.0, min=0.0, precision=4, unit='LENGTH',
-                                description="0 = mesmo módulo dos dentes externos", update=_geom_update)
-    inner_pressure: FloatProperty(name="Ângulo de pressão", default=20.0, min=10.0, max=35.0, update=_geom_update)
-    inner_backlash: FloatProperty(name="Folga (% do módulo)", default=5.0, min=0.0, max=40.0, update=_geom_update)
-    inner_clearance: FloatProperty(name="Folga de fundo", default=0.25, min=-0.95, max=3.0, soft_min=-0.9, soft_max=1.0,
+    tooth_mode: EnumProperty(name="Teeth", items=TOOTH_MODES, get=_get_tooth_mode, set=_set_tooth_mode, **PROP_CTX)
+    inner_teeth: IntProperty(name="Internal Teeth", default=12, min=6, max=400, update=_geom_update)
+    inner_module: FloatProperty(name="Internal Module", default=0.0, min=0.0, precision=4, unit='LENGTH',
+                                description="0 = same module as the external teeth", update=_geom_update)
+    inner_pressure: FloatProperty(name="Pressure Angle", default=20.0, min=10.0, max=35.0, update=_geom_update)
+    inner_backlash: FloatProperty(name="Backlash (% of module)", default=5.0, min=0.0, max=40.0, update=_geom_update)
+    inner_clearance: FloatProperty(name="Root Clearance", default=0.25, min=-0.95, max=3.0, soft_min=-0.9, soft_max=1.0,
                                 update=_geom_update,
-                                description="Dedendo além de 1 módulo (negativo = dente mais baixo, até 5% do módulo)")
-    inner_head: FloatProperty(name="Adendo extra", default=0.0, min=-1.0, max=3.0, soft_min=-1.0, soft_max=1.0,
+                                description="Dedendum beyond 1 module (negative = shorter tooth, down to 5% of the module)")
+    inner_head: FloatProperty(name="Extra Addendum", default=0.0, min=-1.0, max=3.0, soft_min=-1.0, soft_max=1.0,
                            update=_geom_update,
-                           description="Adendo além de 1 módulo (−1 = ponta no raio primitivo)")
-    inner_profile: EnumProperty(name="Perfil interno", items=[
-        ('INVOLUTE', "Evolvente", "Dentes de engrenagem (engrena com outra engrenagem por dentro)"),
-        ('STRAIGHT', "Reto (estrias)", "Furo com rasgos retos, como um cubo estriado")],
+                           description="Addendum beyond 1 module (−1 = tip at the pitch radius)")
+    inner_profile: EnumProperty(name="Internal Profile", items=[
+        ('INVOLUTE', "Involute", "Gear teeth (meshes with another gear on the inside)"),
+        ('STRAIGHT', "Straight (splines)", "Bore with straight slots, like a splined hub")],
         default='INVOLUTE', update=_geom_update)
-    inner_slot: FloatProperty(name="Largura do rasgo", default=0.5, min=0.05, max=0.95, subtype='FACTOR',
-                              update=_geom_update, description="Largura de cada rasgo, em fração do passo")
-    inner_angle: FloatProperty(name="Giro dos dentes internos", default=0.0, subtype='ANGLE', update=_geom_update)
+    inner_slot: FloatProperty(name="Slot Width", default=0.5, min=0.05, max=0.95, subtype='FACTOR',
+                              update=_geom_update, description="Width of each slot, as a fraction of the pitch")
+    inner_angle: FloatProperty(name="Internal Teeth Rotation", default=0.0, subtype='ANGLE', update=_geom_update)
     # hélice / cone / crown
-    gen_skew: FloatProperty(name="Hélice (skewness)", default=0.0, subtype='ANGLE', soft_min=-0.8, soft_max=0.8,
-                            update=_geom_update, description="Ângulo de hélice: dentes inclinados (engrenagem helicoidal)")
-    gen_cone: FloatProperty(name="Ângulo cônico", default=0.0, subtype='ANGLE', soft_min=-0.8, soft_max=0.8,
-                            update=_geom_update, description="A engrenagem afina ao longo da largura (cônica)")
+    gen_skew: FloatProperty(name="Helix (skewness)", default=0.0, subtype='ANGLE', soft_min=-0.8, soft_max=0.8,
+                            update=_geom_update, description="Helix angle: slanted teeth (helical gear)")
+    gen_cone: FloatProperty(name="Cone Angle", default=0.0, subtype='ANGLE', soft_min=-0.8, soft_max=0.8,
+                            update=_geom_update, description="The gear tapers along its width (bevel)")
     gen_crown: FloatProperty(name="Crown", default=0.0, unit='LENGTH', update=_geom_update,
-                             description="Desloca as pontas dos dentes ao longo do eixo (dentes inclinados para a face)")
+                             description="Shifts the tooth tips along the axis (teeth leaning towards the face)")
     # lateral da frente
-    sf_on: BoolProperty(name="Lateral da frente", default=False, update=_geom_update)
-    sf_mode: EnumProperty(name="Tipo", items=[
-        ('DOGS', "Garras (dentes laterais)", "Dentes saindo da face, que entram nos entalhes de outra peça"),
-        ('SLOTS', "Entalhes laterais", "Colar na face com entalhes onde as garras de outra peça encaixam"),
+    sf_on: BoolProperty(name="Front Side", default=False, update=_geom_update)
+    sf_mode: EnumProperty(name="Type", items=[
+        ('DOGS', "Dogs (side teeth)", "Teeth coming out of the face that fit into the slots of another part"),
+        ('SLOTS', "Side slots", "Collar on the face with slots where the dogs of another part fit"),
     ], default='DOGS', update=_geom_update)
-    sf_count: IntProperty(name="Quantidade", default=4, min=1, max=64, update=_geom_update)
-    sf_height: FloatProperty(name="Altura", default=0.08, min=0.0, unit='LENGTH', update=_geom_update)
-    sf_r_in: FloatProperty(name="Raio interno", default=0.12, min=0.0, unit='LENGTH', update=_geom_update,
-                           description="Use os mesmos raios e quantidade na peça que vai encaixar")
-    sf_r_out: FloatProperty(name="Raio externo", default=0.4, min=0.0, unit='LENGTH', update=_geom_update)
-    sf_width: FloatProperty(name="Largura (fração do passo)", default=0.45, min=0.05, max=0.9, update=_geom_update)
+    sf_count: IntProperty(name="Count", default=4, min=1, max=64, update=_geom_update, **PROP_CTX)
+    sf_height: FloatProperty(name="Height", default=0.08, min=0.0, unit='LENGTH', update=_geom_update)
+    sf_r_in: FloatProperty(name="Inner Radius", default=0.12, min=0.0, unit='LENGTH', update=_geom_update,
+                           description="Use the same radii and count on the part that will mate with it")
+    sf_r_out: FloatProperty(name="Outer Radius", default=0.4, min=0.0, unit='LENGTH', update=_geom_update)
+    sf_width: FloatProperty(name="Width (fraction of the pitch)", default=0.45, min=0.05, max=0.9, update=_geom_update)
     # lateral de trás
-    sb_on: BoolProperty(name="Lateral de trás", default=False, update=_geom_update)
-    sb_mode: EnumProperty(name="Tipo", items=[
-        ('DOGS', "Garras (dentes laterais)", "Dentes saindo da face, que entram nos entalhes de outra peça"),
-        ('SLOTS', "Entalhes laterais", "Colar na face com entalhes onde as garras de outra peça encaixam"),
+    sb_on: BoolProperty(name="Back Side", default=False, update=_geom_update)
+    sb_mode: EnumProperty(name="Type", items=[
+        ('DOGS', "Dogs (side teeth)", "Teeth coming out of the face that fit into the slots of another part"),
+        ('SLOTS', "Side slots", "Collar on the face with slots where the dogs of another part fit"),
     ], default='DOGS', update=_geom_update)
-    sb_count: IntProperty(name="Quantidade", default=4, min=1, max=64, update=_geom_update)
-    sb_height: FloatProperty(name="Altura", default=0.08, min=0.0, unit='LENGTH', update=_geom_update)
-    sb_r_in: FloatProperty(name="Raio interno", default=0.12, min=0.0, unit='LENGTH', update=_geom_update,
-                           description="Use os mesmos raios e quantidade na peça que vai encaixar")
-    sb_r_out: FloatProperty(name="Raio externo", default=0.4, min=0.0, unit='LENGTH', update=_geom_update)
-    sb_width: FloatProperty(name="Largura (fração do passo)", default=0.45, min=0.05, max=0.9, update=_geom_update)
+    sb_count: IntProperty(name="Count", default=4, min=1, max=64, update=_geom_update, **PROP_CTX)
+    sb_height: FloatProperty(name="Height", default=0.08, min=0.0, unit='LENGTH', update=_geom_update)
+    sb_r_in: FloatProperty(name="Inner Radius", default=0.12, min=0.0, unit='LENGTH', update=_geom_update,
+                           description="Use the same radii and count on the part that will mate with it")
+    sb_r_out: FloatProperty(name="Outer Radius", default=0.4, min=0.0, unit='LENGTH', update=_geom_update)
+    sb_width: FloatProperty(name="Width (fraction of the pitch)", default=0.45, min=0.05, max=0.9, update=_geom_update)
     # trocar malha (com pré-visualização)
-    pending_mesh: PointerProperty(name="Nova malha", type=bpy.types.Mesh, update=_pending_update,
-                                  description="Malha para colocar na peça (aparece em pré-visualização antes de aplicar)")
-    pending_scale: FloatProperty(name="Escala", default=1.0, min=1e-6, update=_pending_update)
-    pending_center: BoolProperty(name="Centralizar na origem da peça", default=True, update=_pending_update)
-    pending_rotate: EnumProperty(name="Girar", items=[
-        ('NONE', "Sem girar", ""), ('X90', "X 90°", ""), ('Y90', "Y 90°", ""), ('Z90', "Z 90°", ""),
-        ('X-90', "X −90°", ""), ('Y-90', "Y −90°", "")], default='NONE', update=_pending_update)
-    radius: FloatProperty(name="Raio", default=0.5, min=0.0001, unit='LENGTH',
-                          description="Raio efetivo (polia, roda, eixo) usado por correias, cremalheiras e rolamentos",
+    pending_mesh: PointerProperty(name="New Mesh", type=bpy.types.Mesh, update=_pending_update,
+                                  description="Mesh to put on the part (shown as a preview before applying)")
+    pending_scale: FloatProperty(name="Scale", default=1.0, min=1e-6, update=_pending_update, **PROP_CTX)
+    pending_center: BoolProperty(name="Center on the Part Origin", default=True, update=_pending_update)
+    pending_rotate: EnumProperty(name="Rotate", items=[
+        ('NONE', "No Rotation", ""), ('X90', "X 90°", ""), ('Y90', "Y 90°", ""), ('Z90', "Z 90°", ""),
+        ('X-90', "X −90°", ""), ('Y-90', "Y −90°", "")], default='NONE', update=_pending_update, **PROP_CTX)
+    radius: FloatProperty(name="Radius", default=0.5, min=0.0001, unit='LENGTH',
+                          description="Effective radius (pulley, wheel, shaft) used by belts, racks and bearings",
                           update=_geom_update)
 
     # geometria gerada pelo addon (a malha é refeita quando estes valores mudam)
-    gen_kind: EnumProperty(name="Malha gerada", items=[
-        ('NONE', "Malha própria", "A malha não é gerada pelo addon"),
-        ('GEAR', "Engrenagem", ""), ('RACK', "Cremalheira", ""), ('SHAFT', "Eixo", ""),
-        ('SPROCKET', "Roda dentada (corrente)", ""), ('PULLEY', "Polia", ""),
-        ('CHAIN', "Corrente", ""), ('BELT', "Correia", ""),
-        ('CLUTCH_HUB', "Cubo de embreagem", ""), ('FRICTION', "Disco de embreagem (fricção)", ""),
-        ('SEPARATOR', "Disco separador", ""), ('BASKET', "Campana", ""), ('PRESSURE', "Platô", ""),
-        ('BALANCER', "Balanceiro", ""), ('DRUM', "Trambulador", ""), ('FORK', "Garfo seletor", ""),
-        ('SHIFT_SHAFT', "Eixo de câmbio", ""), ('TIRE', "Pneu", ""), ('RIM', "Aro / roda", ""),
-        ('CAMSHAFT', "Eixo de comando", ""), ('VALVE', "Válvula", ""),
-        ('SPRING', "Mola", ""), ('ROCKER', "Balancim", ""), ('PUSHROD', "Vareta", ""),
-        ('SHIFT_CLAW', "Garra de seleção", ""), ('STOPPER', "Alavanca limitadora", ""),
+    gen_kind: EnumProperty(name="Generated Mesh", items=[
+        ('NONE', "Custom Mesh", "The mesh is not generated by the add-on"),
+        ('GEAR', "Gear", ""), ('RACK', "Rack", ""), ('SHAFT', "Shaft", ""),
+        ('SPROCKET', "Sprocket (chain)", ""), ('PULLEY', "Pulley", ""),
+        ('CHAIN', "Chain", ""), ('BELT', "Belt", ""),
+        ('CLUTCH_HUB', "Clutch Hub", ""), ('FRICTION', "Clutch Plate (friction)", ""),
+        ('SEPARATOR', "Steel Plate", ""), ('BASKET', "Clutch Basket", ""), ('PRESSURE', "Pressure Plate", ""),
+        ('BALANCER', "Balancer Shaft", ""), ('DRUM', "Shift Drum", ""), ('FORK', "Shift Fork", ""),
+        ('SHIFT_SHAFT', "Shift Shaft", ""), ('TIRE', "Tire", ""), ('RIM', "Rim / Wheel", ""),
+        ('CAMSHAFT', "Camshaft", ""), ('VALVE', "Valve", ""),
+        ('SPRING', "Spring", ""), ('ROCKER', "Rocker Arm", ""), ('PUSHROD', "Pushrod", ""),
+        ('SHIFT_CLAW', "Shift Claw", ""), ('STOPPER', "Detent Lever", ""),
     ], default='NONE')
-    gen_bore: FloatProperty(name="Furo (raio)", default=0.1, min=0.0, unit='LENGTH', update=_geom_update)
-    gen_bore_type: EnumProperty(name="Tipo de furo", items=[
-        ('NONE', "Sem furo", ""), ('ROUND', "Redondo", ""), ('D_FLAT', "Redondo com plano (D)", ""),
-        ('KEYWAY', "Com rasgo de chaveta", ""), ('HEX', "Sextavado", ""), ('SQUARE', "Quadrado", ""),
-        ('CROSS', "Cruz", "")], default='ROUND', update=_geom_update)
-    gen_bore_param: FloatProperty(name="Ajuste do furo", default=0.0, min=0.0, unit='LENGTH', update=_geom_update)
-    gen_pressure: FloatProperty(name="Ângulo de pressão", default=20.0, min=10.0, max=35.0, update=_geom_update)
-    gen_backlash: FloatProperty(name="Folga (% do módulo)", default=5.0, min=0.0, max=40.0, update=_geom_update)
-    gen_clearance: FloatProperty(name="Folga de fundo", default=0.25, min=-0.95, max=3.0, soft_min=-0.9, soft_max=1.0,
+    gen_bore: FloatProperty(name="Bore (radius)", default=0.1, min=0.0, unit='LENGTH', update=_geom_update)
+    gen_bore_type: EnumProperty(name="Bore Type", items=[
+        ('NONE', "No bore", ""), ('ROUND', "Round", ""), ('D_FLAT', "Round with flat (D)", ""),
+        ('KEYWAY', "With keyway", ""), ('HEX', "Hexagonal", ""), ('SQUARE', "Square", ""),
+        ('CROSS', "Cross", "")], default='ROUND', update=_geom_update, **PROP_CTX)
+    gen_bore_param: FloatProperty(name="Bore Adjustment", default=0.0, min=0.0, unit='LENGTH', update=_geom_update)
+    gen_pressure: FloatProperty(name="Pressure Angle", default=20.0, min=10.0, max=35.0, update=_geom_update)
+    gen_backlash: FloatProperty(name="Backlash (% of module)", default=5.0, min=0.0, max=40.0, update=_geom_update)
+    gen_clearance: FloatProperty(name="Root Clearance", default=0.25, min=-0.95, max=3.0, soft_min=-0.9, soft_max=1.0,
                                 update=_geom_update,
-                                description="Dedendo além de 1 módulo (negativo = dente mais baixo, até 5% do módulo)")
-    gen_head: FloatProperty(name="Adendo extra", default=0.0, min=-1.0, max=3.0, soft_min=-1.0, soft_max=1.0,
+                                description="Dedendum beyond 1 module (negative = shorter tooth, down to 5% of the module)")
+    gen_head: FloatProperty(name="Extra Addendum", default=0.0, min=-1.0, max=3.0, soft_min=-1.0, soft_max=1.0,
                            update=_geom_update,
-                           description="Adendo além de 1 módulo (−1 = ponta no raio primitivo)")
-    gen_undercut: BoolProperty(name="Rebaixo (undercut)", default=False, update=_geom_update)
-    gen_samples: IntProperty(name="Qualidade do perfil", default=8, min=3, max=30, update=_geom_update)
-    gen_rim: FloatProperty(name="Base (aro da coroa)", default=0.2, min=0.0, unit='LENGTH', update=_geom_update,
-                           description="Espessura do aro por fora dos dentes internos")
-    dim_mode: EnumProperty(name="Medidas por", items=[
-        ('MODULE', "Módulo", "Tamanho definido pelo módulo e pelas frações do perfil"),
-        ('DIRECT', "Medidas diretas", "Raio, adendo, dedendo e base em unidades (como no Add Gear do Blender)"),
+                           description="Addendum beyond 1 module (−1 = tip at the pitch radius)")
+    gen_undercut: BoolProperty(name="Undercut", default=False, update=_geom_update)
+    gen_samples: IntProperty(name="Profile Quality", default=8, min=3, max=30, update=_geom_update)
+    gen_rim: FloatProperty(name="Base (ring gear rim)", default=0.2, min=0.0, unit='LENGTH', update=_geom_update,
+                           description="Thickness of the rim outside the internal teeth")
+    dim_mode: EnumProperty(name="Dimensions By", items=[
+        ('MODULE', "Module", "Size defined by the module and the profile fractions"),
+        ('DIRECT', "Direct Dimensions", "Radius, addendum, dedendum and base in units (as in Blender's Add Gear)"),
     ], default='MODULE')
-    d_radius: FloatProperty(name="Raio", unit='LENGTH', get=_get_radius, set=_set_radius,
-                            description="Raio primitivo dos dentes externos")
-    d_addendum: FloatProperty(name="Adendo", unit='LENGTH', get=_get_add, set=_set_add,
-                              description="Altura do dente acima do raio primitivo")
-    d_dedendum: FloatProperty(name="Dedendo", unit='LENGTH', get=_get_ded, set=_set_ded,
-                              description="Profundidade do dente abaixo do raio primitivo")
+    d_radius: FloatProperty(name="Radius", unit='LENGTH', get=_get_radius, set=_set_radius,
+                            description="Pitch radius of the external teeth")
+    d_addendum: FloatProperty(name="Addendum", unit='LENGTH', get=_get_add, set=_set_add,
+                              description="Tooth height above the pitch radius")
+    d_dedendum: FloatProperty(name="Dedendum", unit='LENGTH', get=_get_ded, set=_set_ded,
+                              description="Tooth depth below the pitch radius")
     gen_base: FloatProperty(name="Base", default=0.0, min=0.0, unit='LENGTH', update=_geom_update,
-                            description="Espessura do aro abaixo dos dentes (0 = disco cheio). Como no Add Gear")
-    di_radius: FloatProperty(name="Raio", unit='LENGTH', get=_get_iradius, set=_set_iradius,
-                             description="Raio primitivo dos dentes internos")
-    di_addendum: FloatProperty(name="Adendo", unit='LENGTH', get=_get_iadd, set=_set_iadd)
-    di_dedendum: FloatProperty(name="Dedendo", unit='LENGTH', get=_get_ided, set=_set_ided)
+                            description="Thickness of the rim below the teeth (0 = solid disc). As in Add Gear")
+    di_radius: FloatProperty(name="Radius", unit='LENGTH', get=_get_iradius, set=_set_iradius,
+                             description="Pitch radius of the internal teeth")
+    di_addendum: FloatProperty(name="Addendum", unit='LENGTH', get=_get_iadd, set=_set_iadd)
+    di_dedendum: FloatProperty(name="Dedendum", unit='LENGTH', get=_get_ided, set=_set_ided)
     # corpo (aro, alma, cubo, nervuras, furos de alívio)
-    body_on: BoolProperty(name="Corpo detalhado", default=False, update=_geom_update)
-    body_open: BoolProperty(name="Vazado (sem alma)", default=False, update=_geom_update,
-                            description="Tira o fundo entre o cubo e o aro: só as nervuras ligam os dois")
-    body_mirror: BoolProperty(name="Trás igual à frente", default=False, update=_geom_update,
-                              description="Usa as medidas da frente também na face de trás")
-    rib_count: IntProperty(name="Nervuras", default=0, min=0, max=32, update=_geom_update)
-    rib_width: FloatProperty(name="Largura da nervura", default=0.05, min=0.001, unit='LENGTH', update=_geom_update)
-    hole_count: IntProperty(name="Furos de alívio", default=0, min=0, max=32, update=_geom_update)
-    hole_radius: FloatProperty(name="Raio do furo", default=0.08, min=0.001, unit='LENGTH', update=_geom_update)
-    hole_pos: FloatProperty(name="Posição (raio)", default=0.0, min=0.0, unit='LENGTH', update=_geom_update,
-                            description="Distância do centro aos furos (0 = no meio da alma)")
-    hole_shape: EnumProperty(name="Forma dos furos", items=[
-        ('ROUND', "Redondos", "Furos redondos (raio e posição abaixo)"),
-        ('WINDOW', "Janelas arredondadas", "Janelas do cubo até o aro, com braços entre elas e cantos arredondados "
-                                           "(como engrenagens de bomba de óleo / comando)")],
+    body_on: BoolProperty(name="Detailed Body", default=False, update=_geom_update)
+    body_open: BoolProperty(name="Open (no web)", default=False, update=_geom_update,
+                            description="Removes the floor between the hub and the rim: only the ribs connect them")
+    body_mirror: BoolProperty(name="Back Same as Front", default=False, update=_geom_update,
+                              description="Uses the front dimensions on the back face too")
+    rib_count: IntProperty(name="Ribs", default=0, min=0, max=32, update=_geom_update)
+    rib_width: FloatProperty(name="Rib Width", default=0.05, min=0.001, unit='LENGTH', update=_geom_update)
+    hole_count: IntProperty(name="Lightening Holes", default=0, min=0, max=32, update=_geom_update)
+    hole_radius: FloatProperty(name="Bore Radius", default=0.08, min=0.001, unit='LENGTH', update=_geom_update)
+    hole_pos: FloatProperty(name="Position (radius)", default=0.0, min=0.0, unit='LENGTH', update=_geom_update,
+                            description="Distance from the center to the holes (0 = in the middle of the web)")
+    hole_shape: EnumProperty(name="Hole Shape", items=[
+        ('ROUND', "Round Holes", "Round holes (radius and position below)"),
+        ('WINDOW', "Rounded Windows", "Windows from the hub to the rim, with arms between them and rounded corners (like oil pump / timing gears)")],
         default='ROUND', update=_geom_update)
-    hole_spoke_w: FloatProperty(name="Largura dos braços", default=0.0, min=0.0, unit='LENGTH', update=_geom_update,
-                                description="Largura dos braços entre as janelas (0 = automático)")
-    hole_corner: FloatProperty(name="Raio dos cantos", default=0.0, min=0.0, unit='LENGTH', update=_geom_update,
-                               description="Arredondamento dos cantos das janelas (0 = automático)")
-    hole_angle: FloatProperty(name="Giro das janelas", default=0.0, subtype='ANGLE', update=_geom_update)
+    hole_spoke_w: FloatProperty(name="Arms Width", default=0.0, min=0.0, unit='LENGTH', update=_geom_update,
+                                description="Width of the arms between the windows (0 = automatic)")
+    hole_corner: FloatProperty(name="Corner Radius", default=0.0, min=0.0, unit='LENGTH', update=_geom_update,
+                               description="Rounding of the window corners (0 = automatic)")
+    hole_angle: FloatProperty(name="Window Rotation", default=0.0, subtype='ANGLE', update=_geom_update)
     # corrente / correia (o objeto do laço)
-    loop_kind: EnumProperty(name="Tipo", items=[('NONE', "Nenhum", ""), ('CHAIN', "Corrente", ""),
-                                                ('BELT', "Correia", "")], default='NONE', update=_loop_update)
+    loop_kind: EnumProperty(name="Type", items=[('NONE', "None", ""), ('CHAIN', "Chain", ""),
+                                                ('BELT', "Belt", "")], default='NONE', update=_loop_update)
     loop_wheels: CollectionProperty(type=MECH_LoopWheel)
     loop_active: IntProperty(default=0)
-    loop_offset: FloatProperty(name="Deslocamento axial", default=0.0, unit='LENGTH', update=_loop_update,
-                               description="Move a corrente/correia ao longo do eixo das rodas")
-    ch_pitch: FloatProperty(name="Passo", default=0.1, min=0.001, unit='LENGTH', update=_loop_update,
-                            description="Distância entre os roletes (centro a centro)")
-    ch_roller: FloatProperty(name="Diâmetro do rolete", default=0.0, min=0.0, unit='LENGTH', update=_loop_update,
-                             description="0 = automático (0,625 × passo)")
-    ch_width: FloatProperty(name="Largura interna", default=0.0, min=0.0, unit='LENGTH', update=_loop_update,
-                            description="Espaço entre as placas internas (0 = automático)")
-    ch_plate_h: FloatProperty(name="Altura da placa", default=0.0, min=0.0, unit='LENGTH', update=_loop_update,
-                              description="0 = automático (0,9 × passo)")
-    ch_plate_t: FloatProperty(name="Espessura da placa", default=0.0, min=0.0, unit='LENGTH', update=_loop_update,
-                              description="0 = automático (0,12 × passo)")
-    ch_even: BoolProperty(name="Número par de elos", default=True, update=_loop_update,
-                          description="Arredonda para um número par de elos (sem elo de emenda)")
-    bt_profile: EnumProperty(name="Perfil", items=[
-        ('FLAT', "Plana", "Correia plana"), ('V', "Em V", "Correia trapezoidal"),
-        ('TIMING', "Dentada (sincronizadora)", "Dentes por dentro"), ('ROUND', "Redonda", "Correia redonda (O-ring)"),
-        ('POLY_V', "Poly-V (nervurada)", "Várias nervuras em V por dentro (correia de acessórios)")],
+    loop_offset: FloatProperty(name="Axial Offset", default=0.0, unit='LENGTH', update=_loop_update,
+                               description="Moves the chain/belt along the axis of the wheels")
+    ch_pitch: FloatProperty(name="Link Pitch", default=0.1, min=0.001, unit='LENGTH', update=_loop_update,
+                            description="Distance between rollers (center to center)", **PROP_CTX)
+    ch_roller: FloatProperty(name="Roller Diameter", default=0.0, min=0.0, unit='LENGTH', update=_loop_update,
+                             description="0 = automatic (0.625 × pitch)")
+    ch_width: FloatProperty(name="Inner Width", default=0.0, min=0.0, unit='LENGTH', update=_loop_update,
+                            description="Space between the inner plates (0 = automatic)")
+    ch_plate_h: FloatProperty(name="Plate Height", default=0.0, min=0.0, unit='LENGTH', update=_loop_update,
+                              description="0 = automatic (0.9 × pitch)")
+    ch_plate_t: FloatProperty(name="Plate Thickness", default=0.0, min=0.0, unit='LENGTH', update=_loop_update,
+                              description="0 = automatic (0.12 × pitch)")
+    ch_even: BoolProperty(name="Even Number of Links", default=True, update=_loop_update,
+                          description="Rounds to an even number of links (no offset link)")
+    bt_profile: EnumProperty(name="Profile", items=[
+        ('FLAT', "Flat Belt", "Flat belt"), ('V', "V-Belt", "Trapezoidal belt"),
+        ('TIMING', "Toothed (timing)", "Teeth on the inside"), ('ROUND', "Round Belt", "Round belt (O-ring)"),
+        ('POLY_V', "Poly-V (ribbed)", "Several V ribs on the inside (accessory belt)")],
         default='FLAT', update=_loop_update)
-    bt_width: FloatProperty(name="Largura", default=0.12, min=0.001, unit='LENGTH', update=_loop_update)
-    bt_thick: FloatProperty(name="Espessura", default=0.03, min=0.0005, unit='LENGTH', update=_loop_update)
-    bt_pitch: FloatProperty(name="Passo dos dentes", default=0.05, min=0.002, unit='LENGTH', update=_loop_update)
-    bt_tooth_h: FloatProperty(name="Altura do dente", default=0.02, min=0.0, unit='LENGTH', update=_loop_update)
+    bt_width: FloatProperty(name="Width", default=0.12, min=0.001, unit='LENGTH', update=_loop_update)
+    bt_thick: FloatProperty(name="Thickness", default=0.03, min=0.0005, unit='LENGTH', update=_loop_update)
+    bt_pitch: FloatProperty(name="Tooth Pitch", default=0.05, min=0.002, unit='LENGTH', update=_loop_update)
+    bt_tooth_h: FloatProperty(name="Tooth Height", default=0.02, min=0.0, unit='LENGTH', update=_loop_update)
     loop_status: StringProperty(default="")
     # corrente/correia solta (sem rodas ainda) e personalização dos elos
-    loop_free_len: FloatProperty(name="Comprimento (solta)", default=0.3, min=0.001, unit='LENGTH',
+    loop_free_len: FloatProperty(name="Length (loose)", default=0.3, min=0.001, unit='LENGTH',
                                  update=_loop_update,
-                                 description="Distância entre as pontas enquanto a corrente/correia não tem rodas")
-    loop_free_r: FloatProperty(name="Raio das pontas (solta)", default=0.05, min=0.001, unit='LENGTH',
+                                 description="Distance between the ends while the chain/belt has no wheels")
+    loop_free_r: FloatProperty(name="End Radius (loose)", default=0.05, min=0.001, unit='LENGTH',
                                update=_loop_update)
-    loop_free_move: FloatProperty(name="Avanço (solta)", default=0.0, unit='LENGTH', update=_loop_update,
-                                  description="Quanto a corrente solta andou (dá para animar)")
-    ch_preset: EnumProperty(name="Medida padrão", items=CHAIN_PRESET_ITEMS, default='CUSTOM',
+    loop_free_move: FloatProperty(name="Advance (loose)", default=0.0, unit='LENGTH', update=_loop_update,
+                                  description="How far the loose chain has traveled (can be animated)")
+    ch_preset: EnumProperty(name="Standard Size", items=CHAIN_PRESET_ITEMS, default='CUSTOM',
                             update=_chain_preset_update,
-                            description="Preenche passo, rolete e largura com as medidas da norma")
-    ch_style: EnumProperty(name="Estilo", items=[
-        ('ROLLER', "Com rolete", "Corrente de rolos comum"),
-        ('ORING', "Com O-ring (retentor)", "Anéis de vedação entre as placas, como nas motos"),
-        ('BUSH', "Só bucha (sem rolete)", "Rolete fino (bucha), corrente de comando")],
+                            description="Fills in pitch, roller and width with the standard dimensions")
+    ch_style: EnumProperty(name="Style", items=[
+        ('ROLLER', "With Roller", "Common roller chain"),
+        ('ORING', "With O-ring (sealed)", "Sealing rings between the plates, as in motorcycles"),
+        ('BUSH', "Bushing Only (no roller)", "Thin roller (bushing), timing chain")],
         default='ROLLER', update=_loop_update)
-    ch_waist: FloatProperty(name="Cintura da placa", default=0.72, min=0.3, max=1.0, update=_loop_update,
-                            description="Largura do meio da placa em relação às pontas (1 = placa reta)")
-    ch_outer_h: FloatProperty(name="Altura da placa externa", default=0.0, min=0.0, unit='LENGTH',
-                              update=_loop_update, description="0 = igual à interna")
-    ch_pin_ext: FloatProperty(name="Pino saliente", default=0.0, min=0.0, unit='LENGTH', update=_loop_update,
-                              description="Quanto o pino passa da placa externa (0 = automático)")
-    bt_ribs: IntProperty(name="Nervuras", default=6, min=2, max=40, update=_loop_update,
-                         description="Correia Poly-V: quantidade de nervuras")
+    ch_waist: FloatProperty(name="Plate Waist", default=0.72, min=0.3, max=1.0, update=_loop_update,
+                            description="Width of the middle of the plate relative to the ends (1 = straight plate)")
+    ch_outer_h: FloatProperty(name="Outer Plate Height", default=0.0, min=0.0, unit='LENGTH',
+                              update=_loop_update, description="0 = same as the inner one")
+    ch_pin_ext: FloatProperty(name="Protruding Pin", default=0.0, min=0.0, unit='LENGTH', update=_loop_update,
+                              description="How far the pin extends past the outer plate (0 = automatic)")
+    bt_ribs: IntProperty(name="Ribs", default=6, min=2, max=40, update=_loop_update,
+                         description="Poly-V belt: number of ribs")
     # roda dentada / polia
-    spr_pitch: FloatProperty(name="Passo da corrente", default=0.1, min=0.001, unit='LENGTH', update=_geom_update)
-    spr_roller: FloatProperty(name="Diâmetro do rolete", default=0.0, min=0.0, unit='LENGTH', update=_geom_update,
-                              description="0 = automático (0,625 × passo)")
-    spr_phase: FloatProperty(name="Giro dos dentes", default=0.0, subtype='ANGLE', update=_geom_update,
-                             description="Ajustado sozinho para os dentes encaixarem na corrente/correia")
-    pl_profile: EnumProperty(name="Perfil", items=[
-        ('FLAT', "Plana", ""), ('V', "Canal em V", ""), ('TIMING', "Dentada", ""), ('ROUND', "Canal redondo", "")],
+    spr_pitch: FloatProperty(name="Chain Pitch", default=0.1, min=0.001, unit='LENGTH', update=_geom_update)
+    spr_roller: FloatProperty(name="Roller Diameter", default=0.0, min=0.0, unit='LENGTH', update=_geom_update,
+                              description="0 = automatic (0.625 × pitch)")
+    spr_phase: FloatProperty(name="Teeth Rotation", default=0.0, subtype='ANGLE', update=_geom_update,
+                             description="Adjusted automatically so that the teeth fit the chain/belt")
+    pl_profile: EnumProperty(name="Profile", items=[
+        ('FLAT', "Flat Face", ""), ('V', "V-shaped groove", ""), ('TIMING', "Toothed", ""), ('ROUND', "Round groove", "")],
         default='FLAT', update=_geom_update)
-    pl_flange: FloatProperty(name="Aba (altura)", default=0.03, min=0.0, unit='LENGTH', update=_geom_update,
-                             description="Abas laterais que seguram a correia (0 = sem aba)")
-    pl_groove: FloatProperty(name="Canal / dente", default=0.03, min=0.0005, unit='LENGTH', update=_geom_update,
-                             description="Profundidade do canal (V, redondo) ou dos dentes (dentada)")
-    pl_pitch: FloatProperty(name="Passo dos dentes", default=0.05, min=0.002, unit='LENGTH', update=_geom_update)
+    pl_flange: FloatProperty(name="Flange (height)", default=0.03, min=0.0, unit='LENGTH', update=_geom_update,
+                             description="Side flanges that hold the belt (0 = no flange)")
+    pl_groove: FloatProperty(name="Groove / Tooth", default=0.03, min=0.0005, unit='LENGTH', update=_geom_update,
+                             description="Depth of the groove (V, round) or of the teeth (toothed)")
+    pl_pitch: FloatProperty(name="Tooth Pitch", default=0.05, min=0.002, unit='LENGTH', update=_geom_update)
     # roda dentada / polia: furo com dentes internos, cubo, disco, furos
-    wh_inner: BoolProperty(name="Dentes internos no furo", default=False, update=_geom_update,
-                           description="Furo com estrias (perfil reto) ou dentes de engrenagem por dentro. Usa os "
-                                       "campos de dentes internos (quantidade, módulo, perfil, rasgo, giro)")
-    wh_hub_r: FloatProperty(name="Raio do cubo", default=0.0, min=0.0, unit='LENGTH', update=_geom_update,
-                            description="Cubo em volta do furo (0 = sem cubo)")
-    wh_hub_len: FloatProperty(name="Comprimento do cubo", default=0.0, min=0.0, unit='LENGTH', update=_geom_update,
-                              description="0 = a largura da roda. Maior que a largura = cubo saliente")
-    wh_hub_off: FloatProperty(name="Deslocamento do cubo", default=0.0, unit='LENGTH', update=_geom_update,
-                              description="Cubo para a frente (+) ou para trás (−), ao longo do eixo")
-    wh_web_t: FloatProperty(name="Espessura do disco", default=0.0, min=0.0, unit='LENGTH', update=_geom_update,
-                            description="Disco entre o cubo e o aro mais fino que os dentes (0 = maciça)")
-    wh_web_off: FloatProperty(name="Deslocamento do disco", default=0.0, unit='LENGTH', update=_geom_update,
-                              description="Disco para a frente (+) ou para trás (−)")
-    wh_rim: FloatProperty(name="Altura do aro", default=0.0, min=0.0, unit='LENGTH', update=_geom_update,
-                          description="Do pé dos dentes até o disco (0 = automático)")
-    wh_holes: IntProperty(name="Furos de alívio", default=0, min=0, max=24, update=_geom_update)
-    wh_hole_shape: EnumProperty(name="Forma dos furos", items=[('ROUND', "Redondos", ""),
-                                                              ('SECTOR', "Janelas (setores)", "Como nas coroas de moto")],
+    wh_inner: BoolProperty(name="Internal Teeth in the Bore", default=False, update=_geom_update,
+                           description="Bore with splines (straight profile) or gear teeth on the inside. Uses the internal teeth fields (count, module, profile, slot, rotation)")
+    wh_hub_r: FloatProperty(name="Hub Radius", default=0.0, min=0.0, unit='LENGTH', update=_geom_update,
+                            description="Hub around the bore (0 = no hub)")
+    wh_hub_len: FloatProperty(name="Hub Length", default=0.0, min=0.0, unit='LENGTH', update=_geom_update,
+                              description="0 = the wheel width. Larger than the width = protruding hub")
+    wh_hub_off: FloatProperty(name="Hub Offset", default=0.0, unit='LENGTH', update=_geom_update,
+                              description="Hub towards the front (+) or the back (−), along the axis")
+    wh_web_t: FloatProperty(name="Disc Thickness", default=0.0, min=0.0, unit='LENGTH', update=_geom_update,
+                            description="Disc between the hub and the rim, thinner than the teeth (0 = solid)")
+    wh_web_off: FloatProperty(name="Disc Offset", default=0.0, unit='LENGTH', update=_geom_update,
+                              description="Disc towards the front (+) or the back (−)")
+    wh_rim: FloatProperty(name="Rim Height", default=0.0, min=0.0, unit='LENGTH', update=_geom_update,
+                          description="From the tooth root to the disc (0 = automatic)")
+    wh_holes: IntProperty(name="Lightening Holes", default=0, min=0, max=24, update=_geom_update)
+    wh_hole_shape: EnumProperty(name="Hole Shape", items=[('ROUND', "Round Holes", ""),
+                                                              ('SECTOR', "Windows (sectors)", "As in motorcycle sprockets")],
                                 default='ROUND', update=_geom_update)
-    wh_hole_r: FloatProperty(name="Raio dos furos", default=0.0, min=0.0, unit='LENGTH', update=_geom_update,
-                             description="0 = automático")
-    wh_hole_pos: FloatProperty(name="Distância dos furos ao centro", default=0.0, min=0.0, unit='LENGTH',
-                               update=_geom_update, description="0 = no meio do disco")
-    wh_bolts: IntProperty(name="Furos de parafuso", default=0, min=0, max=24, update=_geom_update)
-    wh_bolt_r: FloatProperty(name="Raio dos parafusos", default=0.0, min=0.0, unit='LENGTH', update=_geom_update,
-                             description="0 = automático")
-    wh_bolt_pcd: FloatProperty(name="Raio do círculo dos parafusos", default=0.0, min=0.0, unit='LENGTH',
-                               update=_geom_update, description="0 = automático")
+    wh_hole_r: FloatProperty(name="Hole Radius", default=0.0, min=0.0, unit='LENGTH', update=_geom_update,
+                             description="0 = automatic")
+    wh_hole_pos: FloatProperty(name="Hole Distance from the Center", default=0.0, min=0.0, unit='LENGTH',
+                               update=_geom_update, description="0 = in the middle of the disc")
+    wh_bolts: IntProperty(name="Bolt Holes", default=0, min=0, max=24, update=_geom_update)
+    wh_bolt_r: FloatProperty(name="Bolt Radius", default=0.0, min=0.0, unit='LENGTH', update=_geom_update,
+                             description="0 = automatic")
+    wh_bolt_pcd: FloatProperty(name="Bolt Circle Radius", default=0.0, min=0.0, unit='LENGTH',
+                               update=_geom_update, description="0 = automatic")
     # eixo por seções
     shaft_sections: CollectionProperty(type=MECH_ShaftSection)
-    shaft_bore: FloatProperty(name="Furo central (eixo oco)", default=0.0, min=0.0, unit='LENGTH',
-                              update=_geom_update, description="Raio do furo ao longo de todo o eixo (0 = maciço)")
+    shaft_bore: FloatProperty(name="Center Bore (hollow shaft)", default=0.0, min=0.0, unit='LENGTH',
+                              update=_geom_update, description="Radius of the hole along the whole shaft (0 = solid)")
     shaft_active: IntProperty(default=0)
-    gen_height: FloatProperty(name="Altura da base", default=0.3, min=0.001, unit='LENGTH', update=_geom_update)
-    rack_length: FloatProperty(name="Comprimento útil", default=2.0, min=0.0, unit='LENGTH',
-                               description="Comprimento dentado da cremalheira (para saber se o pinhão está sobre ela)")
+    gen_height: FloatProperty(name="Base Height", default=0.3, min=0.001, unit='LENGTH', update=_geom_update)
+    rack_length: FloatProperty(name="Useful Length", default=2.0, min=0.0, unit='LENGTH',
+                               description="Toothed length of the rack (to know whether the pinion is over it)")
 
     # limites
-    use_limits: BoolProperty(name="Limitar curso", default=False, update=_generic_update)
-    limit_min: FloatProperty(name="Mín", default=-1.0,
-                             description="Rotação: graus. Translação: unidades da cena", update=_generic_update)
-    limit_max: FloatProperty(name="Máx", default=1.0,
-                             description="Rotação: graus. Translação: unidades da cena", update=_generic_update)
+    use_limits: BoolProperty(name="Limit Travel", default=False, update=_generic_update)
+    limit_min: FloatProperty(name="Min", default=-1.0,
+                             description="Rotation: degrees. Translation: scene units", update=_generic_update, **PROP_CTX)
+    limit_max: FloatProperty(name="Max", default=1.0,
+                             description="Rotation: degrees. Translation: scene units", update=_generic_update, **PROP_CTX)
 
     # motor
-    is_motor: BoolProperty(name="É motor (move sozinha)", default=False, update=_generic_update)
-    motor_mode: EnumProperty(name="Modo", items=MOTOR_ITEMS, default='CONSTANT', update=_generic_update)
-    speed: FloatProperty(name="Velocidade", default=30.0,
-                         description="RPM para peças que giram, unidades/segundo para peças que deslizam",
+    is_motor: BoolProperty(name="Is a Motor (moves by itself)", default=False, update=_generic_update)
+    motor_mode: EnumProperty(name="Mode", items=MOTOR_ITEMS, default='CONSTANT', update=_generic_update)
+    speed: FloatProperty(name="Speed", default=30.0,
+                         description="RPM for rotating parts, units/second for sliding parts",
                          update=_generic_update)
     amplitude: FloatProperty(name="Amplitude", default=45.0,
-                             description="Graus (rotação) ou unidades (translação)", update=_generic_update)
-    frequency: FloatProperty(name="Frequência (Hz)", default=0.5, min=0.0, update=_generic_update)
-    phase: FloatProperty(name="Fase / início", default=0.0,
-                         description="Graus (rotação) ou unidades (translação)", update=_generic_update)
-    drive_value: FloatProperty(name="Posição do motor", default=0.0,
-                               description="Modo manual: graus (rotação) ou unidades (translação). Pode receber keyframes (tecla I)",
+                             description="Degrees (rotation) or units (translation)", update=_generic_update)
+    frequency: FloatProperty(name="Frequency (Hz)", default=0.5, min=0.0, update=_generic_update)
+    phase: FloatProperty(name="Phase / Start", default=0.0,
+                         description="Degrees (rotation) or units (translation)", update=_generic_update)
+    drive_value: FloatProperty(name="Motor Position", default=0.0,
+                               description="Manual mode: degrees (rotation) or units (translation). Accepts keyframes (I key)",
                                update=_generic_update)
 
     # repouso
@@ -736,144 +725,134 @@ class MECH_ObjectProps(bpy.types.PropertyGroup):
 
 class MECH_CamLobe(bpy.types.PropertyGroup):
     """Um ressalto do eixo de comando."""
-    name: StringProperty(default="Ressalto")
-    z: FloatProperty(name="Posição no eixo", default=0.0, unit='LENGTH', update=_geom_update)
-    angle: FloatProperty(name="Ângulo do nariz", default=0.0, subtype='ANGLE', update=_geom_update,
-                         description="Para onde aponta o nariz do ressalto com o eixo em repouso")
-    lift: FloatProperty(name="Levantamento", default=0.007, min=0.0, unit='LENGTH', update=_geom_update)
-    duration: FloatProperty(name="Duração (graus do comando)", default=math.radians(120.0), min=math.radians(20),
+    name: StringProperty(default="Lobe")
+    z: FloatProperty(name="Position on the Shaft", default=0.0, unit='LENGTH', update=_geom_update)
+    angle: FloatProperty(name="Nose Angle", default=0.0, subtype='ANGLE', update=_geom_update,
+                         description="Where the lobe nose points with the shaft at rest")
+    lift: FloatProperty(name="Lobe Lift", default=0.007, min=0.0, unit='LENGTH', update=_geom_update, **PROP_CTX)
+    duration: FloatProperty(name="Duration (cam degrees)", default=math.radians(120.0), min=math.radians(20),
                             max=math.radians(300), subtype='ANGLE', update=_geom_update,
-                            description="Quanto o ressalto fica abrindo a válvula (no giro do comando; "
-                                        "no virabrequim é o dobro)")
-    base_r: FloatProperty(name="Raio da base", default=0.012, min=0.0005, unit='LENGTH', update=_geom_update)
-    width: FloatProperty(name="Largura", default=0.009, min=0.0005, unit='LENGTH', update=_geom_update)
+                            description="How long the lobe keeps the valve open (in camshaft rotation; twice that on the crankshaft)")
+    base_r: FloatProperty(name="Base Circle Radius", default=0.012, min=0.0005, unit='LENGTH', update=_geom_update)
+    width: FloatProperty(name="Width", default=0.009, min=0.0005, unit='LENGTH', update=_geom_update)
 
 
 class MECH_DrumTrack(bpy.types.PropertyGroup):
     """Uma canaleta do trambulador: onde fica no tambor e quanto o garfo anda em cada posição."""
-    name: StringProperty(name="Nome", default="Garfo")
-    z: FloatProperty(name="Posição no tambor", default=0.0, unit='LENGTH', update=_geom_update,
-                     description="Centro da canaleta ao longo do eixo do tambor (0 = meio)")
-    angle: FloatProperty(name="Ângulo do pino do garfo", default=0.0, subtype='ANGLE', update=_geom_update,
-                         description="Onde o pino do garfo toca o tambor, em volta do eixo (0 = +X local do "
-                                     "tambor, com o tambor no repouso)")
-    offsets: FloatVectorProperty(name="Deslocamento do garfo", size=8, default=(0.0,) * 8, unit='LENGTH',
+    name: StringProperty(name="Name", default="Fork")
+    z: FloatProperty(name="Position on the Drum", default=0.0, unit='LENGTH', update=_geom_update,
+                     description="Groove center along the drum axis (0 = middle)")
+    angle: FloatProperty(name="Fork Pin Angle", default=0.0, subtype='ANGLE', update=_geom_update,
+                         description="Where the fork pin touches the drum, around the axis (0 = the drum's local +X, with the drum at rest)")
+    offsets: FloatVectorProperty(name="Fork Displacement", size=8, default=(0.0,) * 8, unit='LENGTH',
                                  update=_geom_update,
-                                 description="Quanto o garfo sai do centro em cada posição do trambulador "
-                                             "(na ordem das marchas do tambor)")
+                                 description="How far the fork moves off center at each drum position (in the order of the drum's gears)")
 
 
 class MECH_Link(bpy.types.PropertyGroup):
     uid: IntProperty(default=0)
-    enabled: BoolProperty(name="Ativa", default=True, update=_generic_update)
-    link_type: EnumProperty(name="Tipo", items=LINK_ITEMS, default='GEAR', update=_generic_update)
-    source: PointerProperty(name="Origem (motora)", type=bpy.types.Object, update=_generic_update)
-    target: PointerProperty(name="Alvo (movida)", type=bpy.types.Object, update=_generic_update)
-    reverse: BoolProperty(name="Inverter sentido", default=False, update=_generic_update)
+    enabled: BoolProperty(name="Active", default=True, update=_generic_update, **PROP_CTX)
+    link_type: EnumProperty(name="Type", items=LINK_ITEMS, default='GEAR', update=_generic_update)
+    source: PointerProperty(name="Source (driver)", type=bpy.types.Object, update=_generic_update)
+    target: PointerProperty(name="Target (driven)", type=bpy.types.Object, update=_generic_update)
+    reverse: BoolProperty(name="Reverse Direction", default=False, update=_generic_update)
 
     # engate
-    clutch_engaged: BoolProperty(name="Embreagem acoplada", default=True, update=_generic_update,
-                                 description="Acoplada = o alvo segue a origem. Pode ser animada (tecla I)")
+    clutch_engaged: BoolProperty(name="Clutch Engaged", default=True, update=_generic_update,
+                                 description="Engaged = the target follows the source. Can be animated (I key)")
     check_engagement: BoolProperty(
-        name="Só transmite se estiver tocando", default=False, update=_generic_update,
-        description="Verifica a posição real das peças a cada quadro: se uma engrenagem deslizar "
-                    "para fora do engrenamento, deixa de transmitir movimento")
-    tolerance: FloatProperty(name="Tolerância", default=0.05, min=0.0, unit='LENGTH', update=_generic_update)
+        name="Transmit Only While Touching", default=False, update=_generic_update,
+        description="Checks the real position of the parts on every frame: if a gear slides out of mesh, it stops transmitting motion")
+    tolerance: FloatProperty(name="Tolerance", default=0.05, min=0.0, unit='LENGTH', update=_generic_update)
 
-    ratio: FloatProperty(name="Relação", default=1.0, update=_generic_update,
-                         description="Relação livre. Rotação em graus e translação em unidades: "
-                                     "ex. 1 grau -> 0.01 unidade = 0.01")
-    offset: FloatProperty(name="Deslocamento", default=0.0, update=_generic_update)
-    drum_track: IntProperty(name="Canaleta", default=0, min=0, update=_generic_update,
-                            description="Qual canaleta do trambulador guia este garfo (1ª = 0)")
-    crossed: BoolProperty(name="Correia cruzada", default=False, update=_generic_update)
+    ratio: FloatProperty(name="Ratio", default=1.0, update=_generic_update,
+                         description="Free ratio. Rotation in degrees and translation in units: e.g. 1 degree -> 0.01 unit = 0.01", **PROP_CTX)
+    offset: FloatProperty(name="Offset", default=0.0, update=_generic_update)
+    drum_track: IntProperty(name="Groove", default=0, min=0, update=_generic_update,
+                            description="Which drum groove guides this fork (1st = 0)")
+    crossed: BoolProperty(name="Crossed Belt", default=False, update=_generic_update)
     loop_owner: PointerProperty(type=bpy.types.Object)
     loop_managed: BoolProperty(default=False)
-    worm_starts: IntProperty(name="Entradas do sem-fim", default=1, min=1, max=10, update=_generic_update)
+    worm_starts: IntProperty(name="Worm Starts", default=1, min=1, max=10, update=_generic_update)
 
     # biela-manivela
-    rod: PointerProperty(name="Biela", type=bpy.types.Object, update=_generic_update,
-                         description="Objeto da biela (opcional). Será posicionado entre o moente e o pino do pistão")
-    pin_object: PointerProperty(name="Pino da manivela", type=bpy.types.Object, update=_generic_update,
-                                description="Empty filho da manivela marcando o moente. Se vazio, usa Raio e Ângulo")
-    wrist_object: PointerProperty(name="Pino do pistão", type=bpy.types.Object, update=_generic_update,
-                                  description="Empty filho do pistão marcando o pino. Se vazio, usa a origem do pistão")
-    crank_radius: FloatProperty(name="Raio da manivela", default=0.3, min=0.0, unit='LENGTH', update=_generic_update)
-    crank_angle: FloatProperty(name="Ângulo do moente", default=0.0, subtype='ANGLE', update=_generic_update,
-                               description="Posição angular do moente no repouso (0 = apontando para o pistão)")
-    rod_length: FloatProperty(name="Comprimento da biela", default=0.0, min=0.0, unit='LENGTH',
+    rod: PointerProperty(name="Connecting Rod", type=bpy.types.Object, update=_generic_update,
+                         description="Connecting rod object (optional). It will be positioned between the crankpin and the wrist pin")
+    pin_object: PointerProperty(name="Crank Pin", type=bpy.types.Object, update=_generic_update,
+                                description="Empty parented to the crank marking the crankpin. If empty, uses Radius and Angle")
+    wrist_object: PointerProperty(name="Wrist Pin", type=bpy.types.Object, update=_generic_update,
+                                  description="Empty parented to the piston marking the pin. If empty, uses the piston origin")
+    crank_radius: FloatProperty(name="Crank Radius", default=0.3, min=0.0, unit='LENGTH', update=_generic_update)
+    crank_angle: FloatProperty(name="Crankpin Angle", default=0.0, subtype='ANGLE', update=_generic_update,
+                               description="Angular position of the crankpin at rest (0 = pointing to the piston)")
+    rod_length: FloatProperty(name="Connecting Rod Length", default=0.0, min=0.0, unit='LENGTH',
                               update=_generic_update,
-                              description="0 = automático (distância no repouso entre moente e pino do pistão)")
+                              description="0 = automatic (distance at rest between the crankpin and the wrist pin)")
 
     # contato
-    contact_mode: EnumProperty(name="Comportamento", items=CONTACT_MODE_ITEMS, default='STAY', update=_generic_update)
-    contact_dir: EnumProperty(name="Sentido", items=DIR_ITEMS, default='AUTO', update=_generic_update)
-    max_travel: FloatProperty(name="Curso máximo de busca", default=2.0, min=0.0,
-                              description="Translação: unidades. Rotação: graus", update=_generic_update)
-    contact_step: FloatProperty(name="Passo de busca", default=0.02, min=0.0001,
-                                description="Translação: unidades. Rotação: graus", update=_generic_update)
-    use_evaluated: BoolProperty(name="Usar malha com modificadores", default=True, update=_generic_update)
+    contact_mode: EnumProperty(name="Behavior", items=CONTACT_MODE_ITEMS, default='STAY', update=_generic_update)
+    contact_dir: EnumProperty(name="Direction (sign)", items=DIR_ITEMS, default='AUTO', update=_generic_update, **PROP_CTX)
+    max_travel: FloatProperty(name="Maximum Search Travel", default=2.0, min=0.0,
+                              description="Translation: units. Rotation: degrees", update=_generic_update)
+    contact_step: FloatProperty(name="Search Step", default=0.02, min=0.0001,
+                                description="Translation: units. Rotation: degrees", update=_generic_update)
+    use_evaluated: BoolProperty(name="Use Mesh with Modifiers", default=True, update=_generic_update)
 
     # prender
-    attach_mode: EnumProperty(name="Como acompanha", items=[
-        ('FULL', "Tudo (gira junto)", "O alvo acompanha posição e rotação da origem, como se fosse parafusado"),
-        ('CARRIER', "Sem girar junto (mancal)", "O alvo acompanha a origem, mas não gira com o giro próprio dela "
-                                                 "(rolamento, mancal, suporte de um eixo que gira)"),
+    attach_mode: EnumProperty(name="How It Follows", items=[
+        ('FULL', "Everything (rotates together)", "The target follows the source's position and rotation, as if bolted to it"),
+        ('CARRIER', "Without Rotating (journal bearing)", "The target follows the source but does not rotate with its own spin (bearing, journal, support of a rotating shaft)"),
     ], default='FULL', update=lambda self, context: _attach_mode_update(self, context))
     attach_valid: BoolProperty(default=False)
     attach_rel: FloatVectorProperty(size=16, default=(1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1))
 
     # rolamento
-    bearing_outer: PointerProperty(name="Anel externo", type=bpy.types.Object, update=_generic_update,
-                                   description="Anel externo (vazio = parado). Se ele girar, a gaiola considera os dois")
-    bearing_ratio: FloatProperty(name="Ø esfera / Ø primitivo", default=0.25, min=0.0, max=0.99,
+    bearing_outer: PointerProperty(name="Outer Ring", type=bpy.types.Object, update=_generic_update,
+                                   description="Outer ring (empty = stationary). If it rotates, the cage takes both into account")
+    bearing_ratio: FloatProperty(name="Ball Ø / Pitch Ø", default=0.25, min=0.0, max=0.99,
                                  update=_generic_update,
-                                 description="Diâmetro das esferas dividido pelo diâmetro do círculo das esferas")
+                                 description="Ball diameter divided by the diameter of the ball circle")
 
 
 class MECH_SceneProps(bpy.types.PropertyGroup):
-    enabled: BoolProperty(name="Simulação ao vivo", default=False,
-                          description="Calcula o mecanismo a cada mudança de quadro",
+    enabled: BoolProperty(name="Live Simulation", default=False,
+                          description="Calculates the mechanism on every frame change",
                           update=lambda self, context: _enabled_update(self, context))
     links: CollectionProperty(type=MECH_Link)
     active_link: IntProperty(default=0)
     next_uid: IntProperty(default=1)
-    substeps: IntProperty(name="Subpassos", default=1, min=1, max=32,
-                          description="Divisões por quadro. Aumente se peças rápidas atravessarem outras sem empurrar")
+    substeps: IntProperty(name="Substeps", default=1, min=1, max=32,
+                          description="Divisions per frame. Increase it if fast parts pass through others without pushing them")
     time_scale: FloatProperty(
-        name="Câmera lenta", default=1.0, min=0.001, soft_max=1.0, max=10.0, precision=3,
+        name="Slow Motion", default=1.0, min=0.001, soft_max=1.0, max=10.0, precision=3,
         update=lambda self, context: _time_scale_update(self, context),
-        description="Velocidade do tempo da simulação. 1 = tempo real; 0,1 = 10x mais lento. As RPM "
-                    "continuam as reais; só a animação fica mais lenta para os dentes não parecerem "
-                    "girar ao contrário (efeito estroboscópico)")
-    max_resim: IntProperty(name="Máx. quadros a recalcular", default=2000, min=0,
-                           description="Ao voltar na linha do tempo, refaz a simulação desde o início até este limite")
-    precision: IntProperty(name="Precisão do contato", default=10, min=2, max=30,
-                           description="Iterações da busca binária no contato")
-    show_engagement_tolerance: FloatProperty(name="Tolerância de detecção", default=0.02, min=0.0, unit='LENGTH')
+        description="Speed of the simulation time. 1 = real time; 0.1 = 10x slower. The RPM values stay real; only the animation gets slower so that the teeth do not seem to rotate backwards (stroboscopic effect)")
+    max_resim: IntProperty(name="Max. Frames to Recalculate", default=2000, min=0,
+                           description="When going back in the timeline, redoes the simulation from the start up to this limit")
+    precision: IntProperty(name="Contact Precision", default=10, min=2, max=30,
+                           description="Iterations of the binary search for contact")
+    show_engagement_tolerance: FloatProperty(name="Detection Tolerance", default=0.02, min=0.0, unit='LENGTH')
 
     # posicionar (atalhos de passo)
-    move_step: FloatProperty(name="Passo de movimento", default=0.1, min=0.0, unit='LENGTH',
-                             description="Quanto cada atalho de passo move a peça")
-    rotate_step: FloatProperty(name="Passo de rotação", default=0.2617993877991494, min=0.0, subtype='ANGLE',
-                               description="Quanto cada atalho de passo gira a peça")
-    step_space: EnumProperty(name="Eixos do passo", items=[
-        ('WORLD', "Mundo", "X, Y e Z do mundo"),
-        ('LOCAL', "Local", "Eixos do próprio objeto"),
-    ], default='WORLD')
+    move_step: FloatProperty(name="Move Step", default=0.1, min=0.0, unit='LENGTH',
+                             description="How far each step shortcut moves the part")
+    rotate_step: FloatProperty(name="Rotation Step", default=0.2617993877991494, min=0.0, subtype='ANGLE',
+                               description="How much each step shortcut rotates the part")
+    step_space: EnumProperty(name="Step Axes", items=[
+        ('WORLD', "World", "World X, Y and Z"),
+        ('LOCAL', "Local", "The object's own axes"),
+    ], default='WORLD', **PROP_CTX)
     auto_pause: BoolProperty(
-        name="Pausar sozinho para editar", default=True,
-        description="Ações que precisam da simulação desligada desligam ela automaticamente; "
-                    "o Play (Espaço ou o botão da timeline) liga de novo. Desmarcado: você liga e desliga à mão")
+        name="Pause Automatically to Edit", default=True,
+        description="Actions that need the simulation off turn it off automatically; Play (spacebar or the timeline button) turns it on again. Unchecked: you turn it on and off by hand")
     auto_paused: BoolProperty(default=False)
-    links_show_all: BoolProperty(name="Mostrar todas as conexões", default=False,
-                                 description="Desligado: a lista mostra só as conexões das peças selecionadas")
-    auto_gears: BoolProperty(name="Engrenamento automático", default=True,
-                             description="Engrenagens (e cremalheiras) que se tocam passam movimento uma para "
-                                         "a outra sozinhas, sem precisar criar conexão. Se afastar, param de transmitir",
+    links_show_all: BoolProperty(name="Show All Connections", default=False,
+                                 description="Off: the list shows only the connections of the selected parts")
+    auto_gears: BoolProperty(name="Automatic Meshing", default=True,
+                             description="Gears (and racks) that touch each other pass motion on by themselves, with no need to create a connection. If they move apart, they stop transmitting",
                              update=_generic_update)
-    carry_attached: BoolProperty(name="Levar peças presas junto", default=True,
-                                 description="Ao posicionar uma peça, as peças presas nela vão junto")
+    carry_attached: BoolProperty(name="Carry Attached Parts Along", default=True,
+                                 description="When positioning a part, the parts attached to it move along")
 
 
 def _preview_update(self, context):
@@ -893,210 +872,208 @@ def _preview_toggle_update(self, context):
 class MECH_EngineProps(bpy.types.PropertyGroup):
     """Parâmetros de um motor procedural (guardados no Empty raiz do motor)."""
     is_engine: BoolProperty(default=False)
-    cylinders: IntProperty(name="Cilindros", default=1, min=1, max=16, update=_engine_update)
-    layout_type: EnumProperty(name="Disposição", items=[
-        ('INLINE', "Em linha", "Cilindros em fila, um moente por cilindro"),
-        ('V', "Em V", "Dois cilindros por moente, bancadas em V"),
-        ('BOXER', "Boxer (contrapostos)", "Cilindros opostos na horizontal"),
-    ], default='INLINE', update=_engine_update)
-    bank_angle: FloatProperty(name="Ângulo do V", default=1.5707963267948966, min=0.17, max=2.97,
+    cylinders: IntProperty(name="Cylinders", default=1, min=1, max=16, update=_engine_update)
+    layout_type: EnumProperty(name="Layout", items=[
+        ('INLINE', "Inline", "Cylinders in a row, one crankpin per cylinder"),
+        ('V', "V", "Two cylinders per crankpin, banks in a V"),
+        ('BOXER', "Boxer (opposed)", "Horizontally opposed cylinders"),
+    ], default='INLINE', update=_engine_update, **PROP_CTX)
+    bank_angle: FloatProperty(name="V Angle", default=1.5707963267948966, min=0.17, max=2.97,
                               subtype='ANGLE', update=_engine_update)
-    bore: FloatProperty(name="Diâmetro do pistão", default=0.8, min=0.01, unit='LENGTH', update=_engine_update)
-    stroke: FloatProperty(name="Curso", default=0.8, min=0.01, unit='LENGTH', update=_engine_update,
-                          description="Curso do pistão = 2 x raio da manivela")
-    rod_length: FloatProperty(name="Comprimento da biela", default=1.5, min=0.01, unit='LENGTH',
+    bore: FloatProperty(name="Piston Diameter", default=0.8, min=0.01, unit='LENGTH', update=_engine_update)
+    stroke: FloatProperty(name="Piston Stroke", default=0.8, min=0.01, unit='LENGTH', update=_engine_update,
+                          description="Piston stroke = 2 x crank radius", **PROP_CTX)
+    rod_length: FloatProperty(name="Connecting Rod Length", default=1.5, min=0.01, unit='LENGTH',
                               update=_engine_update)
-    rpm: FloatProperty(name="Rotação (RPM)", default=120.0, update=_engine_rpm_update)
-    counterweights: BoolProperty(name="Contrapesos", default=True, update=_engine_update)
-    liners: BoolProperty(name="Camisas dos cilindros", default=True, update=_engine_update)
-    bearings: BoolProperty(name="Rolamentos nos mancais", default=True, update=_engine_update)
+    rpm: FloatProperty(name="Rotation (RPM)", default=120.0, update=_engine_rpm_update)
+    counterweights: BoolProperty(name="Counterweights", default=True, update=_engine_update)
+    liners: BoolProperty(name="Cylinder Liners", default=True, update=_engine_update)
+    bearings: BoolProperty(name="Main Bearings", default=True, update=_engine_update)
 
     # ---- virabrequim (0 = automático: as medidas que o addon já usava)
-    crank_web: EnumProperty(name="Formato dos braços", items=[
-        ('RECT', "Retangular", "Braço reto (padrão)"),
-        ('ROUND', "Disco (volante, de moto)", "Braço em disco cheio, como nos virabrequins de moto"),
-        ('TEARDROP', "Gota", "Braço arredondado: largo no munhão e estreito no moente"),
+    crank_web: EnumProperty(name="Web Shape", items=[
+        ('RECT', "Rectangular", "Straight web (default)"),
+        ('ROUND', "Disc (flywheel, motorcycle)", "Full disc web, as in motorcycle crankshafts"),
+        ('TEARDROP', "Teardrop", "Rounded web: wide at the main journal and narrow at the crankpin"),
     ], default='RECT', update=_engine_update)
-    crank_web_t: FloatProperty(name="Espessura do braço", default=0.0, min=0.0, unit='LENGTH', update=_engine_update,
-                               description="0 = automático")
-    crank_web_w: FloatProperty(name="Largura do braço", default=0.0, min=0.0, unit='LENGTH', update=_engine_update,
-                               description="Retangular: largura; Gota: diâmetro na ponta do moente. 0 = automático")
-    crank_web_r: FloatProperty(name="Raio do disco / gota", default=0.0, min=0.0, unit='LENGTH', update=_engine_update,
-                               description="Disco: raio do disco; Gota: raio do lado do munhão. 0 = automático")
-    crank_holes: IntProperty(name="Furos de alívio", default=0, min=0, max=12, update=_engine_update,
-                             description="Furos nos braços em disco ou gota (do lado do moente)")
-    crank_hole_r: FloatProperty(name="Raio do furo", default=0.0, min=0.0, unit='LENGTH', update=_engine_update,
-                                description="0 = automático")
-    crank_journal_r: FloatProperty(name="Raio do munhão", default=0.0, min=0.0, unit='LENGTH', update=_engine_update,
-                                   description="Raio dos mancais principais. 0 = automático")
-    crank_journal_len: FloatProperty(name="Comprimento das pontas", default=0.0, min=0.0, unit='LENGTH',
-                                     update=_engine_update, description="Munhões das pontas. 0 = automático")
-    crank_pin_r: FloatProperty(name="Raio do moente", default=0.0, min=0.0, unit='LENGTH', update=_engine_update,
-                               description="Pino onde a biela gira. 0 = automático")
-    crank_pin_bore: FloatProperty(name="Furo do moente", default=0.0, min=0.0, unit='LENGTH', update=_engine_update,
-                                  description="Moente oco (raio do furo). 0 = maciço")
-    crank_nose_r: FloatProperty(name="Raio da ponta dianteira", default=0.0, min=0.0, unit='LENGTH',
-                                update=_engine_update, description="0 = automático")
-    crank_nose_len: FloatProperty(name="Comprimento da ponta dianteira", default=0.0, min=0.0, unit='LENGTH',
-                                  update=_engine_update, description="0 = automático")
-    crank_flange: BoolProperty(name="Flange do volante", default=True, update=_engine_update)
-    crank_flange_r: FloatProperty(name="Raio do flange", default=0.0, min=0.0, unit='LENGTH', update=_engine_update,
-                                  description="0 = automático")
-    crank_flange_t: FloatProperty(name="Espessura do flange", default=0.0, min=0.0, unit='LENGTH',
-                                  update=_engine_update, description="0 = automático")
-    cw_r: FloatProperty(name="Raio do contrapeso", default=0.0, min=0.0, unit='LENGTH', update=_engine_update,
-                        description="0 = automático")
-    cw_span: FloatProperty(name="Abertura do contrapeso", default=130.0, min=20.0, max=300.0, update=_engine_update,
-                           description="Ângulo (graus) que o contrapeso cobre")
-    cw_t: FloatProperty(name="Espessura do contrapeso", default=0.0, min=0.0, unit='LENGTH', update=_engine_update,
-                        description="0 = automático")
-    cw_side: EnumProperty(name="Posição do contrapeso", items=[
-        ('WEB', "No braço (centrado)", "Contrapeso no próprio braço do virabrequim"),
-        ('INSIDE', "Dentro", "Encostado na face de dentro de cada braço (do lado da biela)"),
-        ('OUTSIDE', "Fora", "Encostado na face de fora de cada braço"),
-        ('BOTH', "Dentro e fora", "Um contrapeso de cada lado de cada braço"),
-    ], default='WEB', update=_engine_update)
+    crank_web_t: FloatProperty(name="Web Thickness", default=0.0, min=0.0, unit='LENGTH', update=_engine_update,
+                               description="0 = automatic")
+    crank_web_w: FloatProperty(name="Web Width", default=0.0, min=0.0, unit='LENGTH', update=_engine_update,
+                               description="Rectangular: width; Teardrop: diameter at the crankpin end. 0 = automatic")
+    crank_web_r: FloatProperty(name="Disc / Teardrop Radius", default=0.0, min=0.0, unit='LENGTH', update=_engine_update,
+                               description="Disc: disc radius; Teardrop: radius on the main journal side. 0 = automatic")
+    crank_holes: IntProperty(name="Lightening Holes", default=0, min=0, max=12, update=_engine_update,
+                             description="Holes in the disc or teardrop webs (on the crankpin side)")
+    crank_hole_r: FloatProperty(name="Bore Radius", default=0.0, min=0.0, unit='LENGTH', update=_engine_update,
+                                description="0 = automatic")
+    crank_journal_r: FloatProperty(name="Main Journal Radius", default=0.0, min=0.0, unit='LENGTH', update=_engine_update,
+                                   description="Radius of the main journals. 0 = automatic")
+    crank_journal_len: FloatProperty(name="Ends Length", default=0.0, min=0.0, unit='LENGTH',
+                                     update=_engine_update, description="Journals at the ends. 0 = automatic")
+    crank_pin_r: FloatProperty(name="Crankpin Radius", default=0.0, min=0.0, unit='LENGTH', update=_engine_update,
+                               description="Pin on which the connecting rod rotates. 0 = automatic")
+    crank_pin_bore: FloatProperty(name="Crankpin Bore", default=0.0, min=0.0, unit='LENGTH', update=_engine_update,
+                                  description="Hollow crankpin (bore radius). 0 = solid")
+    crank_nose_r: FloatProperty(name="Front End Radius", default=0.0, min=0.0, unit='LENGTH',
+                                update=_engine_update, description="0 = automatic")
+    crank_nose_len: FloatProperty(name="Front End Length", default=0.0, min=0.0, unit='LENGTH',
+                                  update=_engine_update, description="0 = automatic")
+    crank_flange: BoolProperty(name="Flywheel Flange", default=True, update=_engine_update)
+    crank_flange_r: FloatProperty(name="Flange Radius", default=0.0, min=0.0, unit='LENGTH', update=_engine_update,
+                                  description="0 = automatic")
+    crank_flange_t: FloatProperty(name="Flange Thickness", default=0.0, min=0.0, unit='LENGTH',
+                                  update=_engine_update, description="0 = automatic")
+    cw_r: FloatProperty(name="Counterweight Radius", default=0.0, min=0.0, unit='LENGTH', update=_engine_update,
+                        description="0 = automatic")
+    cw_span: FloatProperty(name="Counterweight Spread", default=130.0, min=20.0, max=300.0, update=_engine_update,
+                           description="Angle (degrees) covered by the counterweight")
+    cw_t: FloatProperty(name="Counterweight Thickness", default=0.0, min=0.0, unit='LENGTH', update=_engine_update,
+                        description="0 = automatic")
+    cw_side: EnumProperty(name="Counterweight Position", items=[
+        ('WEB', "On the Web (centered)", "Counterweight on the crankshaft web itself"),
+        ('INSIDE', "Inside", "Against the inner face of each web (connecting rod side)"),
+        ('OUTSIDE', "Outside", "Against the outer face of each web"),
+        ('BOTH', "Inside and Outside", "One counterweight on each side of each web"),
+    ], default='WEB', update=_engine_update, **PROP_CTX)
 
     # ---- biela
-    rod_big_r: FloatProperty(name="Raio do olhal maior", default=0.0, min=0.0, unit='LENGTH', update=_engine_update,
-                             description="Externo, no moente. 0 = automático")
-    rod_small_r: FloatProperty(name="Raio do olhal menor", default=0.0, min=0.0, unit='LENGTH', update=_engine_update,
-                               description="Externo, no pino do pistão. 0 = automático")
-    rod_big_w: FloatProperty(name="Largura do olhal maior", default=0.0, min=0.0, unit='LENGTH', update=_engine_update,
-                             description="0 = automático")
-    rod_small_w: FloatProperty(name="Largura do olhal menor", default=0.0, min=0.0, unit='LENGTH',
-                               update=_engine_update, description="0 = automático")
-    rod_open: BoolProperty(name="Olhais furados", default=False, update=_engine_update,
-                           description="Mostra o furo dos olhais (o moente e o pino passam por dentro)")
-    rod_beam: EnumProperty(name="Perfil da haste", items=[
-        ('RECT', "Retangular", ""), ('I', "Perfil I", "Haste com rebaixos dos dois lados (biela forjada)"),
-        ('H', "Perfil H", "Rebaixos nas laterais (biela de competição)")], default='RECT', update=_engine_update)
-    rod_beam_w: FloatProperty(name="Largura da haste", default=0.0, min=0.0, unit='LENGTH', update=_engine_update,
-                              description="Na direção do giro. 0 = automático")
-    rod_beam_t: FloatProperty(name="Espessura da haste", default=0.0, min=0.0, unit='LENGTH', update=_engine_update,
-                              description="Na direção do moente. 0 = automático")
-    rod_taper: FloatProperty(name="Afinamento", default=1.0, min=0.3, max=1.5, update=_engine_update,
-                             description="Largura da haste no olhal menor em relação ao maior")
-    rod_flute: FloatProperty(name="Profundidade do rebaixo", default=0.35, min=0.05, max=0.45, update=_engine_update,
-                             description="Fração da espessura tirada de cada lado (perfil I/H)")
-    rod_bolts: BoolProperty(name="Capa com parafusos", default=False, update=_engine_update)
-    rod_bolt_r: FloatProperty(name="Raio do parafuso", default=0.0, min=0.0, unit='LENGTH', update=_engine_update,
-                              description="0 = automático")
+    rod_big_r: FloatProperty(name="Big End Radius", default=0.0, min=0.0, unit='LENGTH', update=_engine_update,
+                             description="Outer, at the crankpin. 0 = automatic")
+    rod_small_r: FloatProperty(name="Small End Radius", default=0.0, min=0.0, unit='LENGTH', update=_engine_update,
+                               description="Outer, at the wrist pin. 0 = automatic")
+    rod_big_w: FloatProperty(name="Big End Width", default=0.0, min=0.0, unit='LENGTH', update=_engine_update,
+                             description="0 = automatic")
+    rod_small_w: FloatProperty(name="Small End Width", default=0.0, min=0.0, unit='LENGTH',
+                               update=_engine_update, description="0 = automatic")
+    rod_open: BoolProperty(name="Bored Ends", default=False, update=_engine_update,
+                           description="Shows the holes of the rod ends (the crankpin and the wrist pin pass through them)")
+    rod_beam: EnumProperty(name="Beam Profile", items=[
+        ('RECT', "Rectangular", ""), ('I', "I-beam", "Beam with recesses on both sides (forged rod)"),
+        ('H', "H-beam", "Recesses on the sides (racing rod)")], default='RECT', update=_engine_update)
+    rod_beam_w: FloatProperty(name="Beam Width", default=0.0, min=0.0, unit='LENGTH', update=_engine_update,
+                              description="In the rotation direction. 0 = automatic")
+    rod_beam_t: FloatProperty(name="Beam Thickness", default=0.0, min=0.0, unit='LENGTH', update=_engine_update,
+                              description="In the crankpin direction. 0 = automatic")
+    rod_taper: FloatProperty(name="Beam Taper", default=1.0, min=0.3, max=1.5, update=_engine_update,
+                             description="Beam width at the small end relative to the big end", **PROP_CTX)
+    rod_flute: FloatProperty(name="Recess Depth", default=0.35, min=0.05, max=0.45, update=_engine_update,
+                             description="Fraction of the thickness removed from each side (I/H beam)")
+    rod_bolts: BoolProperty(name="Cap with Bolts", default=False, update=_engine_update)
+    rod_bolt_r: FloatProperty(name="Cap Bolt Radius", default=0.0, min=0.0, unit='LENGTH', update=_engine_update,
+                              description="0 = automatic")
 
     # ---- pistão
-    pis_top: FloatProperty(name="Altura do pino ao topo", default=0.0, min=0.0, unit='LENGTH', update=_engine_update,
-                           description="Altura de compressão. 0 = automático")
-    pis_skirt: FloatProperty(name="Saia (pino à base)", default=0.0, min=0.0, unit='LENGTH', update=_engine_update,
-                             description="0 = automático")
-    pis_crown: EnumProperty(name="Topo", items=[
-        ('FLAT', "Plano", ""), ('DOME', "Abaulado (domo)", ""), ('DISH', "Côncavo (bacia)", "")],
-        default='FLAT', update=_engine_update)
-    pis_crown_h: FloatProperty(name="Altura do domo / bacia", default=0.0, min=0.0, unit='LENGTH',
-                               update=_engine_update, description="0 = automático")
-    pis_hollow: BoolProperty(name="Oco por baixo", default=False, update=_engine_update,
-                             description="Abre a parte de baixo do pistão (paredes, cabeça e apoios do pino)")
-    pis_wall: FloatProperty(name="Parede da saia", default=0.0, min=0.0, unit='LENGTH', update=_engine_update,
-                            description="0 = automático")
-    pis_crown_t: FloatProperty(name="Espessura da cabeça", default=0.0, min=0.0, unit='LENGTH', update=_engine_update,
-                               description="0 = automático")
-    pis_rings: IntProperty(name="Canaletas dos anéis", default=0, min=0, max=5, update=_engine_update)
-    pis_ring_w: FloatProperty(name="Largura da canaleta", default=0.0, min=0.0, unit='LENGTH', update=_engine_update,
-                              description="0 = automático")
-    pis_ring_d: FloatProperty(name="Profundidade da canaleta", default=0.0, min=0.0, unit='LENGTH',
-                              update=_engine_update, description="0 = automático")
-    pis_ring_land: FloatProperty(name="Espaço entre canaletas", default=0.0, min=0.0, unit='LENGTH',
-                                 update=_engine_update, description="0 = automático")
-    pis_ring_top: FloatProperty(name="Distância do topo", default=0.0, min=0.0, unit='LENGTH', update=_engine_update,
-                                description="Até a primeira canaleta. 0 = automático")
-    pis_pin_r: FloatProperty(name="Raio do pino do pistão", default=0.0, min=0.0, unit='LENGTH',
-                             update=_engine_update, description="Também muda o olhal menor da biela. 0 = automático")
-    pis_pin_len: FloatProperty(name="Comprimento do pino", default=0.0, min=0.0, unit='LENGTH',
-                               update=_engine_update, description="0 = automático")
+    pis_top: FloatProperty(name="Pin to Top Height", default=0.0, min=0.0, unit='LENGTH', update=_engine_update,
+                           description="Compression height. 0 = automatic")
+    pis_skirt: FloatProperty(name="Skirt (pin to bottom)", default=0.0, min=0.0, unit='LENGTH', update=_engine_update,
+                             description="0 = automatic")
+    pis_crown: EnumProperty(name="Crown Shape", items=[
+        ('FLAT', "Flat", ""), ('DOME', "Domed", ""), ('DISH', "Dished (bowl)", "")],
+        default='FLAT', update=_engine_update, **PROP_CTX)
+    pis_crown_h: FloatProperty(name="Dome / Bowl Height", default=0.0, min=0.0, unit='LENGTH',
+                               update=_engine_update, description="0 = automatic")
+    pis_hollow: BoolProperty(name="Hollow Underneath", default=False, update=_engine_update,
+                             description="Opens the lower part of the piston (walls, head and pin bosses)")
+    pis_wall: FloatProperty(name="Skirt Wall", default=0.0, min=0.0, unit='LENGTH', update=_engine_update,
+                            description="0 = automatic")
+    pis_crown_t: FloatProperty(name="Head Thickness", default=0.0, min=0.0, unit='LENGTH', update=_engine_update,
+                               description="0 = automatic")
+    pis_rings: IntProperty(name="Ring Grooves", default=0, min=0, max=5, update=_engine_update)
+    pis_ring_w: FloatProperty(name="Ring Groove Width", default=0.0, min=0.0, unit='LENGTH', update=_engine_update,
+                              description="0 = automatic")
+    pis_ring_d: FloatProperty(name="Ring Groove Depth", default=0.0, min=0.0, unit='LENGTH',
+                              update=_engine_update, description="0 = automatic")
+    pis_ring_land: FloatProperty(name="Space Between Grooves", default=0.0, min=0.0, unit='LENGTH',
+                                 update=_engine_update, description="0 = automatic")
+    pis_ring_top: FloatProperty(name="Distance from the Top", default=0.0, min=0.0, unit='LENGTH', update=_engine_update,
+                                description="To the first groove. 0 = automatic")
+    pis_pin_r: FloatProperty(name="Wrist Pin Radius", default=0.0, min=0.0, unit='LENGTH',
+                             update=_engine_update, description="Also changes the small end of the connecting rod. 0 = automatic")
+    pis_pin_len: FloatProperty(name="Wrist Pin Length", default=0.0, min=0.0, unit='LENGTH',
+                               update=_engine_update, description="0 = automatic")
 
     # ---- balanceiro (gira 1:1, ao contrário do virabrequim)
-    bal_on: BoolProperty(name="Balanceiro", default=False, update=_engine_update,
-                         description="Eixo com contrapeso que gira ao contrário do virabrequim para cancelar a vibração")
-    bal_dist: FloatProperty(name="Distância ao virabrequim", default=0.0, min=0.0, unit='LENGTH',
-                            update=_engine_update, description="Entre os eixos. 0 = automático")
-    bal_angle: FloatProperty(name="Posição (ângulo)", default=2.356194490192345, subtype='ANGLE',
-                             update=_engine_update, description="Onde fica o balanceiro em volta do virabrequim")
-    bal_gears: BoolProperty(name="Engrenagens de acionamento", default=True, update=_engine_update,
-                            description="Par de engrenagens iguais (uma no virabrequim, outra no balanceiro)")
-    bal_teeth: IntProperty(name="Dentes", default=24, min=8, max=200, update=_engine_update)
-    bal_axial: FloatProperty(name="Deslocamento ao longo do eixo", default=0.0, unit='LENGTH',
+    bal_on: BoolProperty(name="Balancer Shaft", default=False, update=_engine_update,
+                         description="Shaft with a counterweight that rotates opposite to the crankshaft to cancel vibration")
+    bal_dist: FloatProperty(name="Distance to the Crankshaft", default=0.0, min=0.0, unit='LENGTH',
+                            update=_engine_update, description="Between the axes. 0 = automatic")
+    bal_angle: FloatProperty(name="Position (angle)", default=2.356194490192345, subtype='ANGLE',
+                             update=_engine_update, description="Where the balancer sits around the crankshaft")
+    bal_gears: BoolProperty(name="Drive Gears", default=True, update=_engine_update,
+                            description="Pair of equal gears (one on the crankshaft, the other on the balancer)")
+    bal_teeth: IntProperty(name="Teeth", default=24, min=8, max=200, update=_engine_update)
+    bal_axial: FloatProperty(name="Offset Along the Shaft", default=0.0, unit='LENGTH',
                              update=_engine_update,
-                             description="Contrapeso do balanceiro em relação ao meio do virabrequim (0 = no meio)")
+                             description="Balancer counterweight relative to the middle of the crankshaft (0 = in the middle)")
     # ---- comando de válvulas
-    vt_on: BoolProperty(name="Comando de válvulas", default=False, update=_engine_update,
-                        description="Eixos de comando, válvulas e acionamento (corrente/engrenagem) para os cilindros")
-    vt_type: EnumProperty(name="Tipo", items=[
-        ('DOHC', "DOHC (duplo no cabeçote)", "Um eixo para admissão e outro para escape em cada bancada"),
-        ('SOHC', "SOHC (simples no cabeçote)", "Um eixo por bancada abrindo todas as válvulas (com balancins)"),
-        ('OHV', "OHV (no bloco, varetas)", "Eixo no bloco, ao lado do virabrequim; válvulas abertas por varetas")],
+    vt_on: BoolProperty(name="Valvetrain", default=False, update=_engine_update,
+                        description="Camshafts, valves and drive (chain/gear) for the cylinders")
+    vt_type: EnumProperty(name="Type", items=[
+        ('DOHC', "DOHC (double overhead)", "One shaft for intake and another for exhaust on each bank"),
+        ('SOHC', "SOHC (single overhead)", "One shaft per bank opening all the valves (with rocker arms)"),
+        ('OHV', "OHV (in the block, pushrods)", "Shaft in the block, beside the crankshaft; valves opened by pushrods")],
         default='SOHC', update=_engine_update)
-    vt_valves: IntProperty(name="Válvulas por cilindro", default=2, min=2, max=5, update=_engine_update,
-                           description="2 (1+1), 3 (2 adm. + 1 esc.), 4 (2+2) ou 5 (3+2)")
-    vt_angle: FloatProperty(name="Ângulo das válvulas", default=math.radians(20.0), min=0.0, max=math.radians(45),
+    vt_valves: IntProperty(name="Valves per Cylinder", default=2, min=2, max=5, update=_engine_update,
+                           description="2 (1+1), 3 (2 intake + 1 exhaust), 4 (2+2) or 5 (3+2)")
+    vt_angle: FloatProperty(name="Valve Angle", default=math.radians(20.0), min=0.0, max=math.radians(45),
                             subtype='ANGLE', update=_engine_update,
-                            description="Inclinação de cada válvula em relação ao eixo do cilindro")
-    vt_lift: FloatProperty(name="Levantamento", default=0.0, min=0.0, unit='LENGTH', update=_engine_update,
-                           description="0 = automático")
-    vt_duration: FloatProperty(name="Duração (graus do virabrequim)", default=math.radians(240.0),
+                            description="Tilt of each valve relative to the cylinder axis")
+    vt_lift: FloatProperty(name="Valve Lift", default=0.0, min=0.0, unit='LENGTH', update=_engine_update,
+                           description="0 = automatic", **PROP_CTX)
+    vt_duration: FloatProperty(name="Duration (crankshaft degrees)", default=math.radians(240.0),
                                min=math.radians(90), max=math.radians(330), subtype='ANGLE', update=_engine_update)
-    vt_lsa: FloatProperty(name="Centro do ressalto (após o PMS)", default=math.radians(108.0),
+    vt_lsa: FloatProperty(name="Lobe Center (after TDC)", default=math.radians(108.0),
                           min=math.radians(60), max=math.radians(140), subtype='ANGLE', update=_engine_update,
-                          description="Onde a admissão abre mais e, antes do PMS, o escape (graus do virabrequim)")
-    vt_head_r: FloatProperty(name="Raio da cabeça (admissão)", default=0.0, min=0.0, unit='LENGTH',
-                             update=_engine_update, description="0 = automático; escape fica 85%")
-    vt_stem_len: FloatProperty(name="Comprimento da haste", default=0.0, min=0.0, unit='LENGTH',
-                               update=_engine_update, description="0 = automático")
-    vt_cam_base: FloatProperty(name="Raio da base do ressalto", default=0.0, min=0.0, unit='LENGTH',
-                               update=_engine_update, description="0 = automático")
-    vt_springs: BoolProperty(name="Molas e pratos", default=True, update=_engine_update)
-    vt_stem_r: FloatProperty(name="Raio da haste", default=0.0, min=0.0, unit='LENGTH', update=_engine_update,
-                             description="0 = automático")
-    vt_spread: FloatProperty(name="Afastamento das válvulas", default=0.0, min=0.0, unit='LENGTH',
+                          description="Where the intake opens the most and, before TDC, the exhaust (crankshaft degrees)")
+    vt_head_r: FloatProperty(name="Head Radius (intake)", default=0.0, min=0.0, unit='LENGTH',
+                             update=_engine_update, description="0 = automatic; the exhaust is 85% of it")
+    vt_stem_len: FloatProperty(name="Stem Length", default=0.0, min=0.0, unit='LENGTH',
+                               update=_engine_update, description="0 = automatic")
+    vt_cam_base: FloatProperty(name="Cam Base Circle Radius", default=0.0, min=0.0, unit='LENGTH',
+                               update=_engine_update, description="0 = automatic")
+    vt_springs: BoolProperty(name="Springs and Retainers", default=True, update=_engine_update)
+    vt_stem_r: FloatProperty(name="Stem Radius", default=0.0, min=0.0, unit='LENGTH', update=_engine_update,
+                             description="0 = automatic")
+    vt_spread: FloatProperty(name="Valve Spacing", default=0.0, min=0.0, unit='LENGTH',
                              update=_engine_update,
-                             description="Distância do centro do cilindro até o centro de cada assento (0 = automático)")
-    vt_clear: FloatProperty(name="Folga mínima pistão–válvula", default=0.0015, min=0.0, unit='LENGTH',
+                             description="Distance from the cylinder center to the center of each seat (0 = automatic)")
+    vt_clear: FloatProperty(name="Minimum Piston–Valve Clearance", default=0.0015, min=0.0, unit='LENGTH',
                             update=_engine_update,
-                            description="O cabeçote sobe o necessário para a válvula aberta nunca tocar o pistão")
-    vt_cam_gap: FloatProperty(name="Altura do comando", default=0.0, min=-0.1, max=0.2, unit='LENGTH',
-                              update=_engine_update, description="Sobe (+) ou desce (−) o comando a partir do "
-                                                                 "lugar automático")
-    vt_cam_side: FloatProperty(name="Comando para o lado", default=0.0, min=-0.2, max=0.2, unit='LENGTH',
-                               update=_engine_update, description="Desloca o comando (SOHC/OHV) para o lado")
-    vt_rockers: BoolProperty(name="Balancins (SOHC/OHV)", default=True, update=_engine_update,
-                             description="Balancins que levam o movimento do comando até a válvula")
-    vt_cam_style: EnumProperty(name="Eixo de comando", items=[
-        ('MOTO', "Moto (rolamentos + flange)", ""), ('CAR', "Carro (mancais + chaveta)", ""),
-        ('PLAIN', "Simples", "")], default='MOTO', update=_engine_update)
-    vt_crank_teeth: IntProperty(name="Dentes no virabrequim", default=0, min=0, max=80, update=_engine_update,
-                                description="0 = automático. O comando sempre tem o dobro (gira na metade)")
-    vt_wheel_t: FloatProperty(name="Espessura das rodas", default=0.0, min=0.0, unit='LENGTH',
-                              update=_engine_update, description="0 = automático")
-    vt_chain: EnumProperty(name="Corrente", items=lambda self, ctx: _vt_chain_items(),
-                           update=_engine_update, description="Medida da corrente de comando")
-    vt_drive: EnumProperty(name="Acionamento", items=[
-        ('CHAIN', "Corrente de comando", "Roda no virabrequim e no(s) comando(s) com corrente"),
-        ('BELT', "Correia dentada", "Polias dentadas e correia"),
-        ('GEARS', "Engrenagens", "Engrenagem no virabrequim e no comando (OHV: engrenam direto)"),
-        ('DIRECT', "Só a relação (sem peças)", "Só a relação 2:1, sem peças de acionamento")],
+                            description="The cylinder head rises as much as needed so that an open valve never touches the piston")
+    vt_cam_gap: FloatProperty(name="Camshaft Height", default=0.0, min=-0.1, max=0.2, unit='LENGTH',
+                              update=_engine_update, description="Raises (+) or lowers (−) the camshaft from its automatic place")
+    vt_cam_side: FloatProperty(name="Camshaft Sideways", default=0.0, min=-0.2, max=0.2, unit='LENGTH',
+                               update=_engine_update, description="Shifts the camshaft (SOHC/OHV) sideways")
+    vt_rockers: BoolProperty(name="Rocker Arms (SOHC/OHV)", default=True, update=_engine_update,
+                             description="Rocker arms that carry the camshaft motion to the valve")
+    vt_cam_style: EnumProperty(name="Camshaft", items=[
+        ('MOTO', "Motorcycle (bearings + flange)", ""), ('CAR', "Car (journals + key)", ""),
+        ('PLAIN', "Simple", "")], default='MOTO', update=_engine_update)
+    vt_crank_teeth: IntProperty(name="Teeth on the Crankshaft", default=0, min=0, max=80, update=_engine_update,
+                                description="0 = automatic. The camshaft always has twice as many (rotates at half speed)")
+    vt_wheel_t: FloatProperty(name="Wheel Thickness", default=0.0, min=0.0, unit='LENGTH',
+                              update=_engine_update, description="0 = automatic")
+    vt_chain: EnumProperty(name="Chain", items=lambda self, ctx: _vt_chain_items(),
+                           update=_engine_update, description="Timing chain size")
+    vt_drive: EnumProperty(name="Drive", items=[
+        ('CHAIN', "Timing Chain", "Wheel on the crankshaft and on the camshaft(s) with a chain"),
+        ('BELT', "Timing Belt", "Toothed pulleys and belt"),
+        ('GEARS', "Gears", "Gear on the crankshaft and on the camshaft (OHV: they mesh directly)"),
+        ('DIRECT', "Ratio Only (no parts)", "Only the 2:1 ratio, with no drive parts")],
         default='CHAIN', update=_engine_update)
-    vt_drive_side: EnumProperty(name="Lado do acionamento", items=[
-        ('NEG', "Lado −X (ponta da frente)", "Roda do virabrequim, corrente e roda do comando na ponta −X"),
-        ('POS', "Lado +X (outra ponta)", "Roda do virabrequim, corrente e roda do comando na ponta +X")],
+    vt_drive_side: EnumProperty(name="Drive Side", items=[
+        ('NEG', "−X Side (front end)", "Crankshaft wheel, chain and camshaft wheel at the −X end"),
+        ('POS', "+X Side (other end)", "Crankshaft wheel, chain and camshaft wheel at the +X end")],
         default='NEG', update=_drive_side_update)
-    vt_drive_x: FloatProperty(name="Posição do acionamento", default=0.0, unit='LENGTH', update=_engine_update,
-                              description="Desloca a roda/corrente ao longo do virabrequim (0 = na ponta dianteira)")
-    bal_shaft_obj: PointerProperty(name="Eixo do balanceiro", type=bpy.types.Object, update=_engine_update,
+    vt_drive_x: FloatProperty(name="Drive Position", default=0.0, unit='LENGTH', update=_engine_update,
+                              description="Shifts the wheel/chain along the crankshaft (0 = at the front end)")
+    bal_shaft_obj: PointerProperty(name="Balancer's Shaft", type=bpy.types.Object, update=_engine_update,
                                    poll=lambda self, o: o.type == 'MESH' and not o.get("mech_engine_root"),
-                                   description="Um eixo feito por você (ex.: Eixo com seções). O addon põe ele no "
-                                               "lugar do eixo do balanceiro, alinhado e girando junto")
-    bal_shaft_off: FloatProperty(name="Deslocamento do eixo", default=0.0, unit='LENGTH', update=_engine_update,
-                                 description="Move o eixo escolhido ao longo do eixo do balanceiro")
-    bal_gear_x: FloatProperty(name="Posição das engrenagens", default=0.0, unit='LENGTH', update=_engine_update,
-                              description="Desloca o par de engrenagens ao longo do eixo (0 = na ponta dianteira)")
+                                   description="A shaft made by you (e.g. a Shaft with sections). The add-on puts it in place of the balancer's shaft, aligned and rotating with it")
+    bal_shaft_off: FloatProperty(name="Shaft Offset", default=0.0, unit='LENGTH', update=_engine_update,
+                                 description="Moves the chosen shaft along the balancer axis")
+    bal_gear_x: FloatProperty(name="Gears Position", default=0.0, unit='LENGTH', update=_engine_update,
+                              description="Shifts the pair of gears along the axis (0 = at the front end)")
 
 
 BODY_SIDE_KEYS = ("rim", "pocket", "hub_r", "hub_len", "step_r", "step_len",
@@ -1107,35 +1084,33 @@ def _add_body_side(prefix, side):
     """Medidas do corpo para uma face (frente = +Z, trás = −Z)."""
     A = MECH_ObjectProps.__annotations__
     u = _geom_update
-    A[prefix + "_rim"] = FloatProperty(name="Aro (largura radial)", default=0.15, min=0.001, unit='LENGTH', update=u,
-                                       description="Largura do aro embaixo dos dentes, nesta face")
-    A[prefix + "_pocket"] = FloatProperty(name="Rebaixo (profundidade)", default=0.05, min=0.0, unit='LENGTH', update=u,
-                                          description="Quanto a área entre o cubo e o aro afunda na face %s" % side)
-    A[prefix + "_hub_r"] = FloatProperty(name="Raio do cubo", default=0.25, min=0.0, unit='LENGTH', update=u,
-                                         description="0 = sem cubo (o rebaixo vai até o furo)")
-    A[prefix + "_hub_len"] = FloatProperty(name="Cubo sai", default=0.0, min=0.0, unit='LENGTH', update=u,
-                                           description="Quanto o cubo sai além da face %s" % side)
-    A[prefix + "_step_r"] = FloatProperty(name="Raio do degrau", default=0.0, min=0.0, unit='LENGTH', update=u,
-                                          description="Segundo cilindro na ponta do cubo (0 = sem). Pode ser mais "
-                                                      "fino ou mais largo que o cubo (flange / degrau invertido)")
-    A[prefix + "_step_len"] = FloatProperty(name="Degrau sai", default=0.0, min=0.0, unit='LENGTH', update=u,
-                                            description="Quanto o degrau sai além da ponta do cubo")
-    A[prefix + "_lug_count"] = IntProperty(name="Quantidade", default=0, min=0, max=64, update=u,
-                                           description="Dentes ou entalhes na borda do cubo / do degrau (0 = sem)")
-    A[prefix + "_lug_mode"] = EnumProperty(name="Tipo", items=[
-        ('LUGS', "Dentes", "Blocos saindo para fora da borda"),
-        ('NOTCHES', "Entalhes", "Rasgos cortados para dentro da borda")], default='LUGS', update=u)
-    A[prefix + "_lug_on"] = EnumProperty(name="Onde", items=[
-        ('HUB', "Cubo", "Na borda do cubo"), ('STEP', "Degrau", "Na borda do degrau")], default='HUB', update=u)
-    A[prefix + "_lug_h"] = FloatProperty(name="Profundidade (radial)", default=0.06, min=0.001, unit='LENGTH',
-                                         update=u, description="Quanto o dente sai / o entalhe entra na borda")
-    A[prefix + "_lug_w"] = FloatProperty(name="Largura", default=0.4, min=0.05, max=0.95, subtype='FACTOR', update=u,
-                                         description="Largura do ressalto, em fração do passo entre ressaltos")
-    A[prefix + "_lug_len"] = FloatProperty(name="Comprimento", default=0.0, min=0.0, unit='LENGTH', update=u,
-                                           description="Comprimento ao longo do eixo, a partir da ponta "
-                                                       "(0 = a altura toda do cubo / degrau)")
-    A[prefix + "_lug_angle"] = FloatProperty(name="Ângulo", default=0.0, subtype='ANGLE', update=u,
-                                             description="Gira os ressaltos em volta do eixo")
+    A[prefix + "_rim"] = FloatProperty(name="Rim (radial width)", default=0.15, min=0.001, unit='LENGTH', update=u,
+                                       description="Width of the rim below the teeth, on this face")
+    A[prefix + "_pocket"] = FloatProperty(name="Recess (depth)", default=0.05, min=0.0, unit='LENGTH', update=u,
+                                          description="How deep the area between the hub and the rim sinks on the %s face" % side)
+    A[prefix + "_hub_r"] = FloatProperty(name="Hub Radius", default=0.25, min=0.0, unit='LENGTH', update=u,
+                                         description="0 = no hub (the recess goes up to the bore)")
+    A[prefix + "_hub_len"] = FloatProperty(name="Hub Protrusion", default=0.0, min=0.0, unit='LENGTH', update=u,
+                                           description="How far the hub extends beyond the %s face" % side)
+    A[prefix + "_step_r"] = FloatProperty(name="Step Radius", default=0.0, min=0.0, unit='LENGTH', update=u,
+                                          description="Second cylinder at the end of the hub (0 = none). Can be thinner or wider than the hub (flange / inverted step)")
+    A[prefix + "_step_len"] = FloatProperty(name="Step Protrusion", default=0.0, min=0.0, unit='LENGTH', update=u,
+                                            description="How far the step extends beyond the end of the hub")
+    A[prefix + "_lug_count"] = IntProperty(name="Count", default=0, min=0, max=64, update=u,
+                                           description="Teeth or notches on the edge of the hub / step (0 = none)", **PROP_CTX)
+    A[prefix + "_lug_mode"] = EnumProperty(name="Type", items=[
+        ('LUGS', "Teeth", "Blocks sticking out of the edge"),
+        ('NOTCHES', "Notches", "Slots cut into the edge")], default='LUGS', update=u)
+    A[prefix + "_lug_on"] = EnumProperty(name="Where", items=[
+        ('HUB', "Hub", "On the edge of the hub"), ('STEP', "Step", "On the edge of the step")], default='HUB', update=u, **PROP_CTX)
+    A[prefix + "_lug_h"] = FloatProperty(name="Depth (radial)", default=0.06, min=0.001, unit='LENGTH',
+                                         update=u, description="How far the tooth sticks out / the notch cuts into the edge")
+    A[prefix + "_lug_w"] = FloatProperty(name="Width", default=0.4, min=0.05, max=0.95, subtype='FACTOR', update=u,
+                                         description="Lug width, as a fraction of the pitch between lugs")
+    A[prefix + "_lug_len"] = FloatProperty(name="Length", default=0.0, min=0.0, unit='LENGTH', update=u,
+                                           description="Length along the axis, from the end (0 = the full height of the hub / step)")
+    A[prefix + "_lug_angle"] = FloatProperty(name="Angle", default=0.0, subtype='ANGLE', update=u,
+                                             description="Rotates the lugs around the axis")
 
 
 def _add_clutch_props():
@@ -1145,68 +1120,66 @@ def _add_clutch_props():
     L = dict(unit='LENGTH', update=u)
 
     def f(name, label, default, desc="", **kw):
-        A["cl_" + name] = FloatProperty(name=label, default=default, description=desc, **dict(L, **kw))
+        A["cl_" + name] = FloatProperty(name=label, default=default, description=desc, **dict(L, **kw), **PROP_CTX)
 
     def i(name, label, default, desc="", lo=0, hi=200):
-        A["cl_" + name] = IntProperty(name=label, default=default, min=lo, max=hi, description=desc, update=u)
+        A["cl_" + name] = IntProperty(name=label, default=default, min=lo, max=hi, description=desc, update=u, **PROP_CTX)
 
     def fr(name, label, default, desc=""):
         A["cl_" + name] = FloatProperty(name=label, default=default, min=0.02, max=0.98, subtype='FACTOR',
-                                        description=desc, update=u)
-    f("r_in", "Raio interno", 0.042, "Raio de dentro (furo / ponta dos dentes internos)", min=0.0)
-    f("r_out", "Raio externo", 0.0585, "Raio de fora (sem as orelhas/dentes)", min=0.0005)
-    i("tab_count", "Orelhas / dentes externos", 8, "Disco: orelhas que entram nos rasgos da campana. "
-      "Cubo: estrias de fora. Campana: rasgos na parede", 0)
-    fr("tab_w", "Largura (fração do passo)", 0.12)
-    f("tab_h", "Altura (radial)", 0.004, min=0.0)
-    i("spl_count", "Dentes internos / estrias", 24, "Separador: dentes que entram nas estrias do cubo. "
-      "Cubo: estrias do furo", 0)
-    fr("spl_w", "Largura (fração do passo)", 0.45)
-    f("spl_h", "Altura (radial)", 0.003, min=0.0)
-    i("groove_count", "Canais no material", 12, "Canais radiais no material de fricção (0 = liso)", 0)
-    f("groove_w", "Largura do canal", 0.002, min=0.0)
-    f("pad_in", "Raio interno do material", 0.045, min=0.0)
-    fr("pad_ratio", "Material de fricção (fração da espessura)", 0.6)
-    f("depth", "Profundidade / comprimento", 0.045, "Campana: altura da parede. Cubo: comprimento", min=0.0005)
-    f("wall", "Parede", 0.004, "Espessura da parede (campana) / do tambor (cubo, 0 = maciço)", min=0.0)
-    f("base", "Fundo", 0.005, "Espessura do fundo (campana) / do flange de trás (cubo)", min=0.0)
-    f("boss_r", "Raio do cubo central", 0.017, "Bucha do centro, em volta do furo", min=0.0)
-    f("slot_d", "Profundidade dos rasgos", 0.0, "Rasgos da campana a partir da borda (0 = quase até o fundo)",
+                                        description=desc, update=u, **PROP_CTX)
+    f("r_in", "Inner Radius", 0.042, "Inside radius (bore / tip of the internal teeth)", min=0.0)
+    f("r_out", "Outer Radius", 0.0585, "Outside radius (without the tabs/teeth)", min=0.0005)
+    i("tab_count", "Tabs / External Teeth", 8, "Plate: tabs that fit into the basket slots. Hub: outer splines. Basket: slots in the wall", 0)
+    fr("tab_w", "Width (fraction of the pitch)", 0.12)
+    f("tab_h", "Height (radial)", 0.004, min=0.0)
+    i("spl_count", "Internal Teeth / Splines", 24, "Steel plate: teeth that fit into the hub splines. Hub: splines of the bore", 0)
+    fr("spl_w", "Width (fraction of the pitch)", 0.45)
+    f("spl_h", "Height (radial)", 0.003, min=0.0)
+    i("groove_count", "Grooves in the Material", 12, "Radial grooves in the friction material (0 = smooth)", 0)
+    f("groove_w", "Groove Width", 0.002, min=0.0)
+    f("pad_in", "Material Inner Radius", 0.045, min=0.0)
+    fr("pad_ratio", "Friction Material (fraction of the thickness)", 0.6)
+    f("depth", "Depth / Length", 0.045, "Basket: wall height. Hub: length", min=0.0005)
+    f("wall", "Wall Thickness", 0.004, "Thickness of the wall (basket) / of the drum (hub, 0 = solid)", min=0.0)
+    f("base", "Floor Thickness", 0.005, "Thickness of the floor (basket) / of the back flange (hub)", min=0.0)
+    f("boss_r", "Center Hub Radius", 0.017, "Center bushing, around the bore", min=0.0)
+    f("slot_d", "Slot Depth", 0.0, "Basket slots measured from the edge (0 = almost to the floor)",
       min=0.0)
-    i("post_count", "Torres das molas", 4, "Torres (cubo) ou furos/copos (platô) das molas", 0, 24)
-    f("post_pos", "Raio das torres", 0.028, min=0.0)
-    f("post_r", "Raio da torre / copo", 0.0045, min=0.0)
-    f("post_h", "Altura da torre / copo", 0.03, min=0.0)
-    f("post_hole", "Furo da torre", 0.0025, "Furo do parafuso (0 = sem)", min=0.0)
-    f("bore_r", "Raio do furo", 0.010, min=0.0)
+    i("post_count", "Spring Posts", 4, "Spring posts (hub) or holes/cups (pressure plate)", 0, 24)
+    f("post_pos", "Post Circle Radius", 0.028, min=0.0)
+    f("post_r", "Post / Cup Radius", 0.0045, min=0.0)
+    f("post_h", "Post / Cup Height", 0.03, min=0.0)
+    f("post_hole", "Post Hole", 0.0025, "Screw hole (0 = none)", min=0.0)
+    f("bore_r", "Bore Radius", 0.010, min=0.0)
 
     # ---- engrenagens da campana (1 = primária; 2 = segunda, atrás da primeira)
     def gear_set(g, label, on, teeth, module, width, gap):
-        A["cl_%s_on" % g] = BoolProperty(name=label, default=on, update=u)
-        A["cl_%s_dim" % g] = EnumProperty(name="Medidas por", items=[
-            ('MODULE', "Módulo", ""), ('DIRECT', "Medidas diretas", "Raio, adendo e dedendo em unidades")],
+        A["cl_%s_on" % g] = BoolProperty(name=label, default=on, update=u, **PROP_CTX)
+        A["cl_%s_dim" % g] = EnumProperty(name="Dimensions By", items=[
+            ('MODULE', "Module", ""), ('DIRECT', "Direct Dimensions", "Radius, addendum and dedendum in units")],
             default='MODULE', update=u)
-        i(g + "_teeth", "Dentes", teeth, "", 6, 400)
-        f(g + "_module", "Módulo", module, min=0.00005)
-        f(g + "_w", "Largura", width, min=0.0002)
-        A["cl_%s_pressure" % g] = FloatProperty(name="Ângulo de pressão", default=20.0, min=5.0, max=40.0,
+        i(g + "_teeth", "Teeth", teeth, "", 6, 400)
+        f(g + "_module", "Module", module, min=0.00005)
+        f(g + "_w", "Width", width, min=0.0002)
+        A["cl_%s_pressure" % g] = FloatProperty(name="Pressure Angle", default=20.0, min=5.0, max=40.0,
                                                 update=u)
-        A["cl_%s_backlash" % g] = FloatProperty(name="Folga (% do módulo)", default=5.0, min=0.0, max=40.0,
+        A["cl_%s_backlash" % g] = FloatProperty(name="Backlash (% of module)", default=5.0, min=0.0, max=40.0,
                                                 update=u)
-        A["cl_%s_shift" % g] = FloatProperty(name="Deslocamento de perfil", default=0.0, soft_min=-0.5,
+        A["cl_%s_shift" % g] = FloatProperty(name="Profile Shift", default=0.0, soft_min=-0.5,
                                              soft_max=0.8, update=u)
-        A["cl_%s_head" % g] = FloatProperty(name="Adendo extra", default=0.0, min=-1.0, max=3.0, update=u)
-        A["cl_%s_clear" % g] = FloatProperty(name="Folga de fundo", default=0.25, min=-0.95, max=3.0, update=u)
-        A["cl_%s_helix" % g] = FloatProperty(name="Hélice", default=0.0, subtype='ANGLE', soft_min=-0.8,
-                                             soft_max=0.8, update=u, description="Dentes helicoidais")
-        A["cl_%s_undercut" % g] = BoolProperty(name="Rebaixo (undercut)", default=False, update=u)
-        i(g + "_samples", "Qualidade do perfil", 6, "", 3, 30)
-        f(g + "_gap", "Afastamento", gap, "Distância até a peça da frente (0 = encostada)", min=0.0)
-        f(g + "_hub", "Raio do cubo de ligação", 0.0,
-          "Cilindro que liga a engrenagem à peça da frente quando há afastamento (0 = automático)", min=0.0)
-        i(g + "_holes", "Furos de alívio", 0, "", 0, 24)
-        f(g + "_hole_r", "Raio dos furos", 0.006, min=0.0)
-        f(g + "_hole_pos", "Posição dos furos", 0.0, "Raio onde ficam (0 = no meio da alma)", min=0.0)
+        A["cl_%s_head" % g] = FloatProperty(name="Extra Addendum", default=0.0, min=-1.0, max=3.0, update=u)
+        A["cl_%s_clear" % g] = FloatProperty(name="Root Clearance", default=0.25, min=-0.95, max=3.0, update=u)
+        A["cl_%s_helix" % g] = FloatProperty(name="Helix", default=0.0, subtype='ANGLE', soft_min=-0.8,
+                                             soft_max=0.8, update=u, description="Helical teeth")
+        A["cl_%s_undercut" % g] = BoolProperty(name="Undercut", default=False, update=u)
+        i(g + "_samples", "Profile Quality", 6, "", 3, 30)
+        f(g + "_gap", "Spacing", gap, "Distance to the part in front (0 = touching)", min=0.0)
+        f(g + "_hub", "Connecting Hub Radius", 0.0,
+          "Cylinder that connects the gear to the part in front when there is spacing (0 = automatic)", min=0.0)
+        i(g + "_holes", "Lightening Holes", 0, "", 0, 24)
+        f(g + "_hole_r", "Hole Radius", 0.006, min=0.0)
+        f(g + "_hole_pos", "Hole Position", 0.0, "Radius where they sit (0 = in the middle of the web)", min=0.0)
 
         def make(g):
             def ga(self):
@@ -1233,61 +1206,61 @@ def _add_clutch_props():
                         max(v / max(getattr(self, "cl_%s_module" % g), 1e-9) - 1.0, -0.95))
             return gr, sr, ga, sa, gd, sd
         gr, sr, ga, sa, gd, sd = make(g)
-        A["cl_%s_radius" % g] = FloatProperty(name="Raio", unit='LENGTH', get=gr, set=sr,
-                                              description="Raio primitivo (o módulo é calculado)")
-        A["cl_%s_addendum" % g] = FloatProperty(name="Adendo", unit='LENGTH', get=ga, set=sa)
-        A["cl_%s_dedendum" % g] = FloatProperty(name="Dedendo", unit='LENGTH', get=gd, set=sd)
+        A["cl_%s_radius" % g] = FloatProperty(name="Radius", unit='LENGTH', get=gr, set=sr,
+                                              description="Pitch radius (the module is calculated)")
+        A["cl_%s_addendum" % g] = FloatProperty(name="Addendum", unit='LENGTH', get=ga, set=sa)
+        A["cl_%s_dedendum" % g] = FloatProperty(name="Dedendum", unit='LENGTH', get=gd, set=sd)
 
-    gear_set("gear", "Engrenagem primária", True, 72, 0.002, 0.012, 0.0)
-    gear_set("gear2", "Segunda engrenagem", False, 18, 0.002, 0.012, 0.002)
-    f("sleeve_r", "Raio da bucha central", 0.0, "Bucha em volta do furo que sai atrás das engrenagens (0 = sem)",
+    gear_set("gear", "Primary Gear", True, 72, 0.002, 0.012, 0.0)
+    gear_set("gear2", "Second Gear", False, 18, 0.002, 0.012, 0.002)
+    f("sleeve_r", "Center Bushing Radius", 0.0, "Bushing around the bore that comes out behind the gears (0 = none)",
       min=0.0)
-    f("sleeve_len", "Comprimento da bucha", 0.0, "Quanto a bucha sai além da última engrenagem", min=0.0)
-    f("base_r", "Raio do fundo", 0.0, "0 = igual à parede da campana", min=0.0)
-    A["cl_dplate_on"] = BoolProperty(name="Placa com rebites", default=False, update=u,
-                                     description="Placa (em flor) rebitada entre a engrenagem e a campana")
-    f("dplate_r", "Raio da placa", 0.045, min=0.0)
-    i("dplate_lobes", "Pétalas", 6, "0 = redonda", 0, 24)
-    f("dplate_t", "Espessura da placa", 0.002, min=0.0001)
-    i("rivets", "Rebites", 6, "", 0, 48)
-    f("rivet_r", "Raio do rebite", 0.0025, min=0.0)
-    f("rivet_pos", "Posição dos rebites", 0.036, min=0.0)
-    A["cl_rivets_inside"] = BoolProperty(name="Cabeças por dentro", default=True, update=u,
-                                         description="Os rebites atravessam o fundo e aparecem dentro da campana")
+    f("sleeve_len", "Bushing Length", 0.0, "How far the bushing extends beyond the last gear", min=0.0)
+    f("base_r", "Floor Radius", 0.0, "0 = same as the basket wall", min=0.0)
+    A["cl_dplate_on"] = BoolProperty(name="Riveted Plate", default=False, update=u,
+                                     description="Plate (flower-shaped) riveted between the gear and the basket")
+    f("dplate_r", "Plate Radius", 0.045, min=0.0)
+    i("dplate_lobes", "Petals", 6, "0 = round", 0, 24)
+    f("dplate_t", "Plate Thickness", 0.002, min=0.0001)
+    i("rivets", "Rivets", 6, "", 0, 48)
+    f("rivet_r", "Rivet Radius", 0.0025, min=0.0)
+    f("rivet_pos", "Rivet Position", 0.036, min=0.0)
+    A["cl_rivets_inside"] = BoolProperty(name="Heads on the Inside", default=True, update=u,
+                                         description="The rivets go through the floor and show inside the basket")
 
     # ---- cubo: flange (disco grande numa ponta)
-    f("hf_r", "Raio do flange", 0.0, "Disco grande numa ponta do cubo (0 = sem)", min=0.0)
-    f("hf_t", "Espessura do flange", 0.004, min=0.0001)
-    A["cl_hf_side"] = EnumProperty(name="Lado", items=[('BACK', "Atrás", "Na face de trás (z = 0)"),
-                                                        ('FRONT', "Frente", "Na ponta da frente")],
-                                   default='BACK', update=u)
-    f("hf_recess_r", "Raio do rebaixo", 0.0, "Rebaixo redondo na face do flange (0 = sem)", min=0.0)
-    f("hf_recess_d", "Profundidade do rebaixo", 0.001, min=0.0)
-    i("hf_holes", "Furos do flange", 4, "", 0, 24)
-    f("hf_hole_r", "Raio dos furos", 0.0025, min=0.0)
-    f("hf_hole_pos", "Posição dos furos", 0.028, min=0.0)
+    f("hf_r", "Flange Radius", 0.0, "Large disc at one end of the hub (0 = none)", min=0.0)
+    f("hf_t", "Flange Thickness", 0.004, min=0.0001)
+    A["cl_hf_side"] = EnumProperty(name="Side", items=[('BACK', "Back", "On the back face (z = 0)"),
+                                                        ('FRONT', "Front", "At the front end")],
+                                   default='BACK', update=u, **PROP_CTX)
+    f("hf_recess_r", "Recess Radius", 0.0, "Round recess in the flange face (0 = none)", min=0.0)
+    f("hf_recess_d", "Recess Depth", 0.001, min=0.0)
+    i("hf_holes", "Flange Holes", 4, "", 0, 24)
+    f("hf_hole_r", "Hole Radius", 0.0025, min=0.0)
+    f("hf_hole_pos", "Hole Position", 0.028, min=0.0)
 
     # ---- platô: forma
-    f("p_dish", "Elevação do centro", 0.0, "Quanto o miolo sobe (+) ou desce (−) em relação à borda",
+    f("p_dish", "Center Elevation", 0.0, "How much the center rises (+) or drops (−) relative to the edge",
       min=-1.0, soft_min=-0.05, soft_max=0.05)
-    f("p_rim", "Largura da borda", 0.006, "Faixa plana na borda", min=0.0)
-    f("p_slope", "Largura da rampa", 0.008, "Faixa inclinada entre a borda e o miolo", min=0.0)
-    A["cl_p_cup_dir"] = EnumProperty(name="Copos", items=[
-        ('UP', "Para frente", "Copos saindo da face da frente"),
-        ('DOWN', "Para trás", "Copos afundados (bolsões), saindo por trás"),
-        ('NONE', "Sem copos", "Só os furos")], default='UP', update=u)
-    f("p_cup_wall", "Parede do copo", 0.002, min=0.0001)
-    f("p_cup_hole", "Furo do fundo do copo", 0.0, "0 = copo aberto (sem fundo)", min=0.0)
-    i("p_ribs", "Nervuras na borda", 0, "Nervuras radiais na borda", 0, 64)
-    f("p_rib_h", "Altura da nervura", 0.0015, min=0.0)
-    f("p_rib_w", "Largura da nervura", 0.0015, min=0.0)
-    f("p_rib_len", "Comprimento da nervura", 0.006, min=0.0)
-    A["cl_center_type"] = EnumProperty(name="Furo do centro", items=[
-        ('ROUND', "Redondo", ""), ('HEX', "Sextavado", ""), ('SQUARE', "Quadrado", ""), ('D_FLAT', "Em D", ""),
-        ('NONE', "Sem furo", "")], default='ROUND', update=u)
-    i("p_holes", "Furos de alívio", 0, "", 0, 24)
-    f("p_hole_r", "Raio dos furos", 0.004, min=0.0)
-    f("p_hole_pos", "Posição dos furos", 0.04, min=0.0)
+    f("p_rim", "Edge Width", 0.006, "Flat band at the edge", min=0.0)
+    f("p_slope", "Ramp Width", 0.008, "Sloped band between the edge and the center", min=0.0)
+    A["cl_p_cup_dir"] = EnumProperty(name="Cups", items=[
+        ('UP', "Forwards", "Cups coming out of the front face"),
+        ('DOWN', "Backwards", "Sunken cups (pockets), coming out at the back"),
+        ('NONE', "No Cups", "Holes only")], default='UP', update=u, **PROP_CTX)
+    f("p_cup_wall", "Cup Wall", 0.002, min=0.0001)
+    f("p_cup_hole", "Cup Bottom Hole", 0.0, "0 = open cup (no bottom)", min=0.0)
+    i("p_ribs", "Edge Ribs", 0, "Radial ribs on the edge", 0, 64)
+    f("p_rib_h", "Rib Height", 0.0015, min=0.0)
+    f("p_rib_w", "Rib Width", 0.0015, min=0.0)
+    f("p_rib_len", "Rib Length", 0.006, min=0.0)
+    A["cl_center_type"] = EnumProperty(name="Center Opening", items=[
+        ('ROUND', "Round", ""), ('HEX', "Hexagonal", ""), ('SQUARE', "Square", ""), ('D_FLAT', "D-shaped", ""),
+        ('NONE', "No bore", "")], default='ROUND', update=u, **PROP_CTX)
+    i("p_holes", "Lightening Holes", 0, "", 0, 24)
+    f("p_hole_r", "Hole Radius", 0.004, min=0.0)
+    f("p_hole_pos", "Hole Position", 0.04, min=0.0)
 
 
 _add_clutch_props()
@@ -1372,458 +1345,434 @@ def _add_powertrain_props():
     def f(name, label, default, desc="", **kw):
         opts = dict(L)
         opts.update(kw)
-        A[name] = FloatProperty(name=label, default=default, description=desc, **opts)
+        A[name] = FloatProperty(name=label, default=default, description=desc, **opts, **PROP_CTX)
     # balanceiro (eixo de giro = Z local)
-    f("bal_length", "Comprimento", 0.16)
-    f("bal_shaft_r", "Raio do eixo", 0.010)
+    f("bal_length", "Length", 0.16)
+    f("bal_shaft_r", "Shaft Radius", 0.010)
     # eixo de câmbio (moto)
-    f("ss_length", "Comprimento", 0.20)
-    f("ss_r", "Raio do eixo", 0.007)
-    f("ss_spl_len", "Comprimento da ponta estriada", 0.022, "Onde encaixa o pedal (0 = sem estrias)")
-    f("ss_spl_r", "Raio da ponta estriada", 0.0, "0 = pouco maior que o eixo")
-    A["ss_spl_count"] = IntProperty(name="Estrias do pedal", default=22, min=3, max=60, update=u)
-    f("ss_spl_depth", "Profundidade das estrias", 0.0007)
-    f("ss_arm_pos", "Posição do braço", 0.010, "Distância da ponta de dentro até o braço", min=-10.0)
-    f("ss_arm_len", "Comprimento do braço", 0.045, "Do eixo até a garra")
-    f("ss_arm_w", "Largura do braço", 0.016)
-    f("ss_arm_t", "Espessura do braço", 0.003)
-    A["ss_arm_angle"] = FloatProperty(name="Direção do braço", default=0.0, subtype='ANGLE', update=u)
-    A["ss_arm_custom"] = PointerProperty(name="Malha própria do braço", type=bpy.types.Object, update=u,
+    f("ss_length", "Length", 0.20)
+    f("ss_r", "Shaft Radius", 0.007)
+    f("ss_spl_len", "Splined End Length", 0.022, "Where the pedal fits (0 = no splines)")
+    f("ss_spl_r", "Splined End Radius", 0.0, "0 = slightly larger than the shaft")
+    A["ss_spl_count"] = IntProperty(name="Pedal Splines", default=22, min=3, max=60, update=u)
+    f("ss_spl_depth", "Spline Depth", 0.0007)
+    f("ss_arm_pos", "Arm Position", 0.010, "Distance from the inner end to the arm", min=-10.0)
+    f("ss_arm_len", "Arm Length", 0.045, "From the shaft to the claw")
+    f("ss_arm_w", "Arm Width", 0.016)
+    f("ss_arm_t", "Arm Thickness", 0.003)
+    A["ss_arm_angle"] = FloatProperty(name="Arm Direction", default=0.0, subtype='ANGLE', update=u)
+    A["ss_arm_custom"] = PointerProperty(name="Custom Arm Mesh", type=bpy.types.Object, update=u,
                                          poll=lambda self, o: o.type == 'MESH' and o.mech.gen_kind != 'SHIFT_SHAFT',
-                                         description="Usa a malha deste objeto no lugar do braço do addon. Origem do "
-                                                     "objeto = centro do eixo; +X = direção do braço; o plano XY fica "
-                                                     "na posição do braço")
-    A["ss_window"] = BoolProperty(name="Janela do batente", default=True, update=u,
-                                  description="Rasgo no braço por onde passa o pino batente (limita o curso)")
-    A["ss_claw"] = BoolProperty(name="Garra", default=True, update=u,
-                                description="Dois dedos que puxam os pinos da ponta do trambulador")
-    f("ss_claw_gap", "Abertura da garra", 0.008)
-    f("ss_claw_w", "Largura do dedo", 0.004)
-    f("ss_claw_len", "Comprimento do dedo", 0.008)
-    A["ss_spring"] = BoolProperty(name="Mola de retorno", default=True, update=u)
-    f("ss_spring_pos", "Posição da mola", 0.020, min=-10.0)
-    f("ss_spring_r", "Raio da mola", 0.011)
-    f("ss_spring_wire", "Diâmetro do arame", 0.0018)
-    A["ss_spring_turns"] = FloatProperty(name="Voltas", default=2.5, min=0.5, max=20.0, update=u)
-    A["ss_stroke"] = FloatProperty(name="Curso do pedal", default=math.radians(28.0), min=0.0, max=math.pi,
+                                         description="Uses the mesh of this object instead of the add-on's arm. Object origin = shaft center; +X = arm direction; the XY plane sits at the arm position")
+    A["ss_window"] = BoolProperty(name="Stop Window", default=True, update=u,
+                                  description="Slot in the arm through which the stop pin passes (limits the travel)")
+    A["ss_claw"] = BoolProperty(name="Claw", default=True, update=u,
+                                description="Two fingers that pull the pins at the end of the drum")
+    f("ss_claw_gap", "Claw Opening", 0.008)
+    f("ss_claw_w", "Finger Width", 0.004)
+    f("ss_claw_len", "Finger Length", 0.008)
+    A["ss_spring"] = BoolProperty(name="Return Spring", default=True, update=u)
+    f("ss_spring_pos", "Spring Position", 0.020, min=-10.0)
+    f("ss_spring_r", "Spring Radius", 0.011)
+    f("ss_spring_wire", "Wire Diameter", 0.0018)
+    A["ss_spring_turns"] = FloatProperty(name="Coils", default=2.5, min=0.5, max=20.0, update=u)
+    A["ss_stroke"] = FloatProperty(name="Pedal Travel", default=math.radians(28.0), min=0.0, max=math.pi,
                                    subtype='ANGLE', update=_generic_update,
-                                   description="Quanto o eixo gira em cada troca (ida e volta)")
-    A["ss_invert"] = BoolProperty(name="Inverter sentido", default=False, update=_generic_update)
+                                   description="How much the shaft turns at each shift (there and back)")
+    A["ss_invert"] = BoolProperty(name="Reverse Direction", default=False, update=_generic_update)
     # eixo de comando
-    f("cam_length", "Comprimento", 0.12)
-    f("cam_r", "Raio do eixo", 0.008)
-    A["cam_journals"] = IntProperty(name="Mancais", default=2, min=0, max=12, update=u)
-    f("cam_journal_r", "Raio dos mancais", 0.011)
-    f("cam_journal_w", "Largura dos mancais", 0.010)
+    f("cam_length", "Length", 0.12)
+    f("cam_r", "Shaft Radius", 0.008)
+    A["cam_journals"] = IntProperty(name="Journals", default=2, min=0, max=12, update=u)
+    f("cam_journal_r", "Journal Radius", 0.011)
+    f("cam_journal_w", "Journal Width", 0.010)
     A["cam_lobes"] = CollectionProperty(type=MECH_CamLobe)
     A["cam_lobe_active"] = IntProperty(default=0)
     # válvula
-    f("vl_head_r", "Raio da cabeça", 0.012)
-    f("vl_head_t", "Espessura da cabeça", 0.002)
-    f("vl_stem_r", "Raio da haste", 0.0028)
-    f("vl_stem_len", "Comprimento da haste", 0.085)
-    A["vl_retainer"] = BoolProperty(name="Prato da mola", default=True, update=u)
-    A["vl_spring"] = BoolProperty(name="Mola", default=True, update=u)
-    A["vl_spring_turns"] = FloatProperty(name="Voltas da mola", default=6.0, min=1.0, max=30.0, update=u)
+    f("vl_head_r", "Head Radius", 0.012)
+    f("vl_head_t", "Head Thickness", 0.002)
+    f("vl_stem_r", "Stem Radius", 0.0028)
+    f("vl_stem_len", "Stem Length", 0.085)
+    A["vl_retainer"] = BoolProperty(name="Spring Retainer", default=True, update=u)
+    A["vl_spring"] = BoolProperty(name="Spring", default=True, update=u)
+    A["vl_spring_turns"] = FloatProperty(name="Spring Coils", default=6.0, min=1.0, max=30.0, update=u)
     # ---- pneu
-    A["ty_preset"] = EnumProperty(name="Medida", items=_tire_preset_items(), default='CUSTOM',
+    A["ty_preset"] = EnumProperty(name="Size", items=_tire_preset_items(), default='CUSTOM',
                                   update=_tire_preset_update,
-                                  description="Preenche largura, perfil e aro com uma medida comercial")
-    A["ty_kind"] = EnumProperty(name="Veículo", items=[('CAR', "Carro", "Ombro quadrado, banda mais plana"),
-                                                       ('MOTO', "Moto", "Banda redonda (inclina na curva)")],
+                                  description="Fills in width, profile and rim with a commercial size", **PROP_CTX)
+    A["ty_kind"] = EnumProperty(name="Vehicle", items=[('CAR', "Car", "Square shoulder, flatter tread"),
+                                                       ('MOTO', "Motorcycle", "Round tread (leans in corners)")],
                                 default='CAR', update=u)
-    f("ty_width", "Largura", 0.205, "Largura da seção (ex.: 205 mm em 205/55 R16)")
-    A["ty_aspect"] = FloatProperty(name="Perfil (%)", default=55.0, min=10.0, max=120.0, update=u,
-                                   description="Altura do flanco em % da largura (ex.: 55 em 205/55 R16)")
-    f("ty_rim_d", "Diâmetro do aro", 16 * 0.0254, "Diâmetro de assento do talão (ex.: 16\" = 0,4064 m)")
-    f("ty_bead_w", "Largura no talão", 0.0, "0 = automático (pela largura)")
-    f("ty_tread_w", "Largura da banda", 0.0, "0 = automático")
-    A["ty_crown"] = FloatProperty(name="Arredondamento da banda", default=0.15, min=0.0, max=1.0, update=u,
-                                  description="0 = quadrado (carro), 1 = bem redondo (moto)")
-    f("ty_wall", "Espessura da borracha", 0.012)
-    A["ty_pattern"] = EnumProperty(name="Desenho", items=_tread_items(), default='BLOCK', update=u)
-    f("ty_depth", "Profundidade do sulco", 0.007)
-    A["ty_grooves"] = IntProperty(name="Canais em volta", default=3, min=0, max=8, update=u)
-    f("ty_groove_w", "Largura dos canais", 0.009)
-    A["ty_pitches"] = IntProperty(name="Repetições em volta", default=64, min=4, max=240, update=u,
-                                  description="Quantos blocos/sulcos ao longo da volta")
-    A["ty_lat_w"] = FloatProperty(name="Largura dos sulcos laterais", default=0.22, min=0.02, max=0.9, update=u,
-                                  description="Fração de cada repetição que é sulco")
-    A["ty_sweep"] = FloatProperty(name="Inclinação dos sulcos", default=0.6, min=-4.0, max=4.0, update=u,
-                                  description="Quanto o sulco anda em volta do pneu do centro até a borda")
-    A["ty_quality"] = IntProperty(name="Divisões em volta", default=480, min=48, max=2000, update=u,
-                                  description="Mais divisões = sulcos mais nítidos (malha mais pesada)")
-    A["ty_quality_x"] = IntProperty(name="Divisões na banda", default=64, min=16, max=300, update=u)
+    f("ty_width", "Width", 0.205, "Section width (e.g. 205 mm in 205/55 R16)")
+    A["ty_aspect"] = FloatProperty(name="Aspect Ratio (%)", default=55.0, min=10.0, max=120.0, update=u,
+                                   description="Sidewall height as % of the width (e.g. 55 in 205/55 R16)")
+    f("ty_rim_d", "Rim Diameter", 16 * 0.0254, "Bead seat diameter (e.g. 16\" = 0.4064 m)")
+    f("ty_bead_w", "Bead Width", 0.0, "0 = automatic (from the width)")
+    f("ty_tread_w", "Tread Width", 0.0, "0 = automatic")
+    A["ty_crown"] = FloatProperty(name="Tread Roundness", default=0.15, min=0.0, max=1.0, update=u,
+                                  description="0 = square (car), 1 = very round (motorcycle)")
+    f("ty_wall", "Rubber Thickness", 0.012)
+    A["ty_pattern"] = EnumProperty(name="Pattern", items=_tread_items(), default='BLOCK', update=u, **PROP_CTX)
+    f("ty_depth", "Tread Depth", 0.007)
+    A["ty_grooves"] = IntProperty(name="Grooves Around", default=3, min=0, max=8, update=u)
+    f("ty_groove_w", "Groove Widths", 0.009)
+    A["ty_pitches"] = IntProperty(name="Repetitions Around", default=64, min=4, max=240, update=u,
+                                  description="How many blocks/grooves around the tire")
+    A["ty_lat_w"] = FloatProperty(name="Side Groove Width", default=0.22, min=0.02, max=0.9, update=u,
+                                  description="Fraction of each repetition that is groove")
+    A["ty_sweep"] = FloatProperty(name="Groove Slant", default=0.6, min=-4.0, max=4.0, update=u,
+                                  description="How far the groove travels around the tire from the center to the edge")
+    A["ty_quality"] = IntProperty(name="Divisions Around", default=480, min=48, max=2000, update=u,
+                                  description="More divisions = sharper grooves (heavier mesh)")
+    A["ty_quality_x"] = IntProperty(name="Tread Divisions", default=64, min=16, max=300, update=u)
     # ---- aro / roda
-    A["rm_kind"] = EnumProperty(name="Veículo", items=[('CAR', "Carro", ""), ('MOTO', "Moto", "")], default='CAR',
+    A["rm_kind"] = EnumProperty(name="Vehicle", items=[('CAR', "Car", ""), ('MOTO', "Motorcycle", "")], default='CAR',
                                 update=u)
-    f("rm_d", "Diâmetro do aro", 16 * 0.0254, "Diâmetro de assento do talão (igual ao do pneu)")
-    f("rm_w", "Tala (largura)", 6.5 * 0.0254, "Largura entre as flanges (ex.: 6,5\")")
-    f("rm_flange_h", "Altura da flange", 0.0175)
-    f("rm_thick", "Espessura da chapa", 0.004)
-    f("rm_well", "Profundidade do canal", 0.018, "Canal central (para montar o pneu)")
-    A["rm_style"] = EnumProperty(name="Estilo", items=[
-        ('CAST', "Liga (raios)", "Roda de liga com raios"), ('WIRE', "Raiada (arame)", "Raios de arame cruzados"),
-        ('DISC', "Disco (chapa)", "Disco com furos, roda de aço")], default='CAST', update=u)
-    A["rm_spokes"] = IntProperty(name="Raios", default=5, min=1, max=72, update=u)
-    f("rm_spoke_w", "Largura do raio", 0.04)
-    f("rm_spoke_t", "Espessura do raio", 0.02)
-    A["rm_spoke_curve"] = FloatProperty(name="Curvatura dos raios", default=0.0, subtype='ANGLE', update=u)
-    A["rm_split"] = BoolProperty(name="Raios em Y (duplos)", default=False, update=u)
-    A["rm_cross"] = IntProperty(name="Cruzamento (raiada)", default=3, min=0, max=4, update=u,
-                                description="Quantos raios cada raio cruza (0 = radial)")
-    f("rm_offset", "Offset (ET)", 0.035, "Posição da face do cubo / dos raios ao longo do eixo", min=-1.0)
-    f("rm_hub_r", "Raio do cubo", 0.065)
-    f("rm_hub_w", "Largura do cubo", 0.02)
-    f("rm_bore", "Furo central (raio)", 0.0285)
-    A["rm_lugs"] = IntProperty(name="Parafusos", default=4, min=0, max=10, update=u)
-    f("rm_pcd", "Diâmetro da furação (PCD)", 0.100)
-    f("rm_lug_r", "Raio do furo do parafuso", 0.007)
-    A["rm_drum"] = BoolProperty(name="Freio a tambor", default=False, update=u,
-                                description="Tambor de freio no cubo (motos)")
-    A["rm_drum_side"] = EnumProperty(name="Lado do tambor", items=[('POS', "Lado +", ""), ('NEG', "Lado −", "")],
+    f("rm_d", "Rim Diameter", 16 * 0.0254, "Bead seat diameter (same as the tire)")
+    f("rm_w", "Rim Width", 6.5 * 0.0254, "Width between the flanges (e.g. 6.5\")")
+    f("rm_flange_h", "Flange Height", 0.0175)
+    f("rm_thick", "Sheet Thickness", 0.004)
+    f("rm_well", "Channel Depth", 0.018, "Center channel (to mount the tire)")
+    A["rm_style"] = EnumProperty(name="Style", items=[
+        ('CAST', "Alloy (spokes)", "Alloy wheel with spokes"), ('WIRE', "Wire Spoked", "Crossed wire spokes"),
+        ('DISC', "Disc (sheet metal)", "Disc with holes, steel wheel")], default='CAST', update=u)
+    A["rm_spokes"] = IntProperty(name="Spokes", default=5, min=1, max=72, update=u)
+    f("rm_spoke_w", "Spoke Width", 0.04)
+    f("rm_spoke_t", "Spoke Thickness", 0.02)
+    A["rm_spoke_curve"] = FloatProperty(name="Spoke Curvature", default=0.0, subtype='ANGLE', update=u)
+    A["rm_split"] = BoolProperty(name="Y Spokes (double)", default=False, update=u)
+    A["rm_cross"] = IntProperty(name="Crossing (wire spokes)", default=3, min=0, max=4, update=u,
+                                description="How many spokes each spoke crosses (0 = radial)")
+    f("rm_offset", "Offset (ET)", 0.035, "Position of the hub face / spokes along the axis", min=-1.0)
+    f("rm_hub_r", "Hub Radius", 0.065)
+    f("rm_hub_w", "Hub Width", 0.02)
+    f("rm_bore", "Center Hole (radius)", 0.0285)
+    A["rm_lugs"] = IntProperty(name="Bolts", default=4, min=0, max=10, update=u)
+    f("rm_pcd", "Bolt Circle Diameter (PCD)", 0.100)
+    f("rm_lug_r", "Bolt Hole Radius", 0.007)
+    A["rm_drum"] = BoolProperty(name="Drum Brake", default=False, update=u,
+                                description="Brake drum in the hub (motorcycles)")
+    A["rm_drum_side"] = EnumProperty(name="Drum Side", items=[('POS', "+ Side", ""), ('NEG', "− Side", "")],
                                      default='NEG', update=u)
-    f("rm_drum_r", "Raio do tambor", 0.065)
-    f("rm_drum_w", "Largura do tambor", 0.035)
-    A["rm_drum_fins"] = IntProperty(name="Aletas", default=4, min=0, max=20, update=u)
-    A["rm_disc"] = BoolProperty(name="Disco de freio", default=False, update=u)
-    A["rm_disc_side"] = EnumProperty(name="Lado do disco", items=[('POS', "Lado +", ""), ('NEG', "Lado −", "")],
+    f("rm_drum_r", "Drum Radius", 0.065)
+    f("rm_drum_w", "Drum Width", 0.035)
+    A["rm_drum_fins"] = IntProperty(name="Fins", default=4, min=0, max=20, update=u)
+    A["rm_disc"] = BoolProperty(name="Brake Disc", default=False, update=u)
+    A["rm_disc_side"] = EnumProperty(name="Disc Side", items=[('POS', "+ Side", ""), ('NEG', "− Side", "")],
                                      default='POS', update=u)
-    f("rm_disc_r", "Raio do disco", 0.120)
-    f("rm_disc_t", "Espessura do disco", 0.004)
-    A["rm_disc_holes"] = IntProperty(name="Furos do disco", default=18, min=0, max=80, update=u)
-    A["rm_quality"] = IntProperty(name="Divisões em volta", default=96, min=24, max=512, update=u)
+    f("rm_disc_r", "Disc Radius", 0.120)
+    f("rm_disc_t", "Disc Thickness", 0.004)
+    A["rm_disc_holes"] = IntProperty(name="Disc Holes", default=18, min=0, max=80, update=u)
+    A["rm_quality"] = IntProperty(name="Divisions Around", default=96, min=24, max=512, update=u)
     # pontas do eixo de comando
-    A["cam_style"] = EnumProperty(name="Tipo", items=[
-        ('CUSTOM', "Personalizado", "Pontas escolhidas abaixo"),
-        ('MOTO', "Moto (rolamentos + flange da roda)", "Rolamento nas duas pontas, flange com pinos e furos "
-                                                         "para a roda de corrente"),
-        ('CAR', "Carro (mancais + chaveta)", "Mancais lisos entre os ressaltos e ponta com chaveta/furo "
-                                              "para a engrenagem ou polia")], default='CUSTOM', update=_cam_style_update)
-    _end_items = [('PLAIN', "Lisa", "Só o eixo"), ('BEARING', "Rolamento", "Rolamento de esferas"),
-                  ('JOURNAL', "Mancal liso", "Munhão maior"), ('FLANGE', "Flange da roda", "Disco com pinos-guia "
-                                                                                          "e furos de parafuso"),
-                  ('KEYWAY', "Ponta com chaveta", "Ponta fina com rasgo de chaveta e furo do parafuso"),
-                  ('FLANGE_BEARING', "Flange + rolamento", "Flange da roda e, logo atrás, o rolamento (moto)")]
-    A["cam_end_front"] = EnumProperty(name="Ponta da frente (−Z)", items=_end_items, default='PLAIN', update=u)
-    A["cam_end_back"] = EnumProperty(name="Ponta de trás (+Z)", items=_end_items, default='PLAIN', update=u)
-    f("cam_front_ext", "Prolongamento da frente", 0.0, "Eixo a mais na frente (até a roda do comando)")
-    f("cam_back_ext", "Prolongamento de trás", 0.0, "Eixo a mais atrás (até a roda do comando)")
-    f("cam_brg_r", "Raio externo do rolamento", 0.0, "0 = automático")
-    f("cam_brg_w", "Largura do rolamento", 0.0, "0 = automático")
-    f("cam_fl_r", "Raio da flange", 0.0, "0 = automático")
-    f("cam_fl_t", "Espessura da flange", 0.0, "0 = automático")
-    A["cam_fl_pins"] = IntProperty(name="Pinos-guia", default=2, min=0, max=8, update=u)
-    A["cam_fl_holes"] = IntProperty(name="Furos de parafuso", default=2, min=0, max=8, update=u)
-    f("cam_nose_r", "Raio da ponta", 0.0, "0 = automático")
-    f("cam_nose_len", "Comprimento da ponta", 0.0, "0 = automático")
-    f("cam_bore", "Furo central", 0.0, "Furo no centro da ponta (parafuso da roda/engrenagem)")
-    A["vl_bucket"] = BoolProperty(name="Tucho (copo)", default=False, update=u,
-                                  description="Tucho em cima da haste (comando direto, DOHC)")
-    f("vl_bucket_r", "Raio do tucho", 0.0, "0 = automático")
+    A["cam_style"] = EnumProperty(name="Type", items=[
+        ('CUSTOM', "Custom", "Ends chosen below"),
+        ('MOTO', "Motorcycle (bearings + wheel flange)", "Bearing at both ends, flange with pins and holes for the sprocket"),
+        ('CAR', "Car (journals + key)", "Plain journals between the lobes and an end with key/hole for the gear or pulley")], default='CUSTOM', update=_cam_style_update, **PROP_CTX)
+    _end_items = [('PLAIN', "Plain", "Shaft only"), ('BEARING', "Bearing", "Ball bearing"),
+                  ('JOURNAL', "Plain Journal", "Larger journal"), ('FLANGE', "Wheel Flange", "Disc with guide pins and bolt holes"),
+                  ('KEYWAY', "End with Key", "Thin end with a keyway and a screw hole"),
+                  ('FLANGE_BEARING', "Flange + Bearing", "Wheel flange and, right behind it, the bearing (motorcycle)")]
+    A["cam_end_front"] = EnumProperty(name="Front End (−Z)", items=_end_items, default='PLAIN', update=u, **PROP_CTX)
+    A["cam_end_back"] = EnumProperty(name="Back End (+Z)", items=_end_items, default='PLAIN', update=u, **PROP_CTX)
+    f("cam_front_ext", "Front Extension", 0.0, "Extra shaft at the front (up to the cam wheel)")
+    f("cam_back_ext", "Back Extension", 0.0, "Extra shaft at the back (up to the cam wheel)")
+    f("cam_brg_r", "Bearing Outer Radius", 0.0, "0 = automatic")
+    f("cam_brg_w", "Bearing Width", 0.0, "0 = automatic")
+    f("cam_fl_r", "Flange Outer Radius", 0.0, "0 = automatic")
+    f("cam_fl_t", "Flange Plate Thickness", 0.0, "0 = automatic")
+    A["cam_fl_pins"] = IntProperty(name="Guide Pins", default=2, min=0, max=8, update=u)
+    A["cam_fl_holes"] = IntProperty(name="Bolt Holes", default=2, min=0, max=8, update=u)
+    f("cam_nose_r", "End Radius", 0.0, "0 = automatic")
+    f("cam_nose_len", "End Length", 0.0, "0 = automatic")
+    f("cam_bore", "Center Hole", 0.0, "Hole in the center of the end (wheel/gear screw)")
+    A["vl_bucket"] = BoolProperty(name="Bucket Tappet", default=False, update=u,
+                                  description="Tappet on top of the stem (direct-acting cam, DOHC)")
+    f("vl_bucket_r", "Tappet Radius", 0.0, "0 = automatic")
     # mola que comprime
-    f("sp_r", "Raio da mola", 0.008)
-    f("sp_wire", "Diâmetro do arame", 0.0022)
-    A["sp_turns"] = FloatProperty(name="Voltas", default=6.0, min=1.0, max=60.0, update=u)
-    A["sp_dead"] = FloatProperty(name="Espiras fechadas nas pontas", default=0.75, min=0.0, max=5.0, update=u)
-    f("sp_free", "Comprimento solto", 0.04, "Usado quando não tem peça presa na ponta")
-    A["sp_target"] = PointerProperty(name="Ponta presa em", type=bpy.types.Object, update=u,
-                                     description="A ponta de cima da mola segue este objeto")
-    f("sp_target_z", "Ponto na peça (Z local)", 0.0, "Onde a ponta encosta, ao longo do Z local da peça", min=-10.0)
+    f("sp_r", "Spring Radius", 0.008)
+    f("sp_wire", "Wire Diameter", 0.0022)
+    A["sp_turns"] = FloatProperty(name="Coils", default=6.0, min=1.0, max=60.0, update=u)
+    A["sp_dead"] = FloatProperty(name="Closed End Coils", default=0.75, min=0.0, max=5.0, update=u)
+    f("sp_free", "Free Length", 0.04, "Used when no part is attached to the tip")
+    A["sp_target"] = PointerProperty(name="Tip Attached To", type=bpy.types.Object, update=u,
+                                     description="The upper end of the spring follows this object")
+    f("sp_target_z", "Point on the Part (local Z)", 0.0, "Where the tip touches, along the part's local Z", min=-10.0)
     # balancim e vareta
-    f("rk_arm_a", "Braço do lado do comando", 0.02)
-    f("rk_arm_b", "Braço do lado da válvula", 0.02)
-    A["rk_angle_a"] = FloatProperty(name="Direção do braço (comando)", default=math.pi, subtype='ANGLE', update=u)
-    A["rk_angle_b"] = FloatProperty(name="Direção do braço (válvula)", default=0.0, subtype='ANGLE', update=u)
-    f("rk_w", "Largura", 0.008)
-    f("rk_t", "Altura do braço", 0.006)
-    f("rk_shaft_r", "Raio do eixo do balancim", 0.005)
-    f("pr_len", "Comprimento da vareta", 0.15)
-    f("pr_r", "Raio da vareta", 0.003)
+    f("rk_arm_a", "Cam Side Arm", 0.02)
+    f("rk_arm_b", "Valve Side Arm", 0.02)
+    A["rk_angle_a"] = FloatProperty(name="Arm Direction (cam)", default=math.pi, subtype='ANGLE', update=u)
+    A["rk_angle_b"] = FloatProperty(name="Arm Direction (valve)", default=0.0, subtype='ANGLE', update=u)
+    f("rk_w", "Width", 0.008)
+    f("rk_t", "Arm Height", 0.006)
+    f("rk_shaft_r", "Rocker Shaft Radius", 0.005)
+    f("pr_len", "Pushrod Length", 0.15)
+    f("pr_r", "Pushrod Radius", 0.003)
     # eixo de câmbio: mais personalização
     A["ss_pedal"] = FloatProperty(name="Pedal", default=0.0, min=-1.0, max=1.0, update=_generic_update,
-                                  description="Curso do pedal: +1 = pisou para subir marcha, −1 = para descer, "
-                                              "0 = solto. Anime para trocar as marchas pelo pedal")
-    f("ss_win_len", "Comprimento da janela", 0.0, "0 = automático")
-    f("ss_win_w", "Largura da janela", 0.0, "0 = automático")
-    A["ss_win_pos"] = FloatProperty(name="Posição da janela", default=0.5, min=0.0, max=1.0, subtype='FACTOR',
-                                    update=u, description="Centro das janelas ao longo do braço (0 = no eixo, 1 = na "
-                                                          "ponta)")
-    A["ss_windows"] = IntProperty(name="Quantidade de janelas", default=1, min=1, max=4, update=u)
-    A["ss_win_shape"] = EnumProperty(name="Formato da janela", items=[
-        ('STADIUM', "Oblonga", "Pontas redondas"), ('RECT', "Retangular", ""),
-        ('ROUNDRECT', "Retangular com cantos redondos", ""), ('ROUND', "Redonda", "")],
+                                  description="Pedal travel: +1 = pressed to shift up, −1 = to shift down, 0 = released. Animate it to change gears with the pedal")
+    f("ss_win_len", "Window Length", 0.0, "0 = automatic")
+    f("ss_win_w", "Window Width", 0.0, "0 = automatic")
+    A["ss_win_pos"] = FloatProperty(name="Window Position", default=0.5, min=0.0, max=1.0, subtype='FACTOR',
+                                    update=u, description="Center of the windows along the arm (0 = at the shaft, 1 = at the tip)")
+    A["ss_windows"] = IntProperty(name="Number of Windows", default=1, min=1, max=4, update=u)
+    A["ss_win_shape"] = EnumProperty(name="Window Shape", items=[
+        ('STADIUM', "Oblong", "Round ends"), ('RECT', "Rectangular", ""),
+        ('ROUNDRECT', "Rectangular with round corners", ""), ('ROUND', "Round", "")],
         default='STADIUM', update=u)
-    f("ss_win_gap", "Espaço entre janelas", 0.0, "0 = automático")
-    f("ss_win_corner", "Raio dos cantos", 0.0, "Retangular com cantos redondos (0 = automático)")
-    A["ss_stab"] = BoolProperty(name="Orelha da mola de retorno", default=False, update=u,
-                                description="Garra/orelha no braço onde a perna da mola de retorno do eixo prende")
-    A["ss_stab_style"] = EnumProperty(name="Tipo", items=[
-        ('BENT', "Dobrada", "Lingueta dobrada (sai da borda e vira para o lado da mola)"),
-        ('EAR', "Orelha com furo", "Orelha plana com furo, no plano do braço")], default='BENT', update=u)
-    f("ss_stab_pos", "Posição da orelha", 0.0, "Distância do eixo até a orelha (0 = automático)")
-    A["ss_stab_side"] = EnumProperty(name="Lado", items=[('POS', "Lado +", ""), ('NEG', "Lado −", "")],
+    f("ss_win_gap", "Space Between Windows", 0.0, "0 = automatic")
+    f("ss_win_corner", "Corner Radius", 0.0, "Rectangular with round corners (0 = automatic)")
+    A["ss_stab"] = BoolProperty(name="Return Spring Tab", default=False, update=u,
+                                description="Tab on the arm where the leg of the shaft's return spring hooks")
+    A["ss_stab_style"] = EnumProperty(name="Type", items=[
+        ('BENT', "Bent", "Bent tab (comes out of the edge and turns towards the spring side)"),
+        ('EAR', "Tab with Hole", "Flat tab with a hole, in the plane of the arm")], default='BENT', update=u)
+    f("ss_stab_pos", "Tab Position", 0.0, "Distance from the shaft to the tab (0 = automatic)")
+    A["ss_stab_side"] = EnumProperty(name="Side", items=[('POS', "+ Side", ""), ('NEG', "− Side", "")],
                                      default='POS', update=u)
-    f("ss_stab_size", "Tamanho da orelha", 0.0, "0 = automático")
-    A["ss_ctab"] = BoolProperty(name="Orelha da mola da garra", default=False, update=u,
-                                description="Garra/lingueta no braço onde prende a perna da mola da garra de seleção")
-    f("ss_ctab_pos", "Posição", 0.0, "Distância do eixo até a orelha (0 = automático)")
-    A["ss_ctab_side"] = EnumProperty(name="Lado", items=[('POS', "Lado +", ""), ('NEG', "Lado −", "")],
+    f("ss_stab_size", "Tab Size", 0.0, "0 = automatic")
+    A["ss_ctab"] = BoolProperty(name="Claw Spring Tab", default=False, update=u,
+                                description="Tab on the arm where the leg of the shift claw's spring hooks")
+    f("ss_ctab_pos", "Position", 0.0, "Distance from the shaft to the tab (0 = automatic)")
+    A["ss_ctab_side"] = EnumProperty(name="Side", items=[('POS', "+ Side", ""), ('NEG', "− Side", "")],
                                      default='NEG', update=u)
-    A["ss_spring_leg"] = FloatProperty(name="Comprimento das pernas", default=2.0, min=1.0, max=6.0, update=u,
-                                       description="Pernas da mola em relação ao raio dela")
-    A["ss_spring_gap"] = FloatProperty(name="Espaço entre voltas (× arame)", default=1.3, min=0.0, max=10.0,
-                                       update=u, description="Folga entre uma volta e outra, em diâmetros do arame "
-                                                             "(0 = voltas encostadas)")
-    _where = [('WINDOW', "Na janela", "Lingueta dobrada na ponta de uma janela do braço"),
-              ('EDGE', "Na borda", "Na borda de fora do braço")]
-    _end = [('INNER', "Ponta perto do eixo", ""), ('OUTER', "Ponta longe do eixo", "")]
-    A["ss_stab_where"] = EnumProperty(name="Onde", items=_where, default='WINDOW', update=u)
-    A["ss_stab_win"] = IntProperty(name="Janela nº", default=1, min=0, max=8, update=u,
-                                   description="Em qual janela (1 = a mais perto do eixo; 0 = a última)")
-    A["ss_stab_end"] = EnumProperty(name="Ponta da janela", items=_end, default='INNER', update=u)
-    f("ss_stab_h", "Altura da orelha", 0.0, "0 = automático (até a perna da mola)")
-    A["ss_ctab_where"] = EnumProperty(name="Onde", items=_where, default='WINDOW', update=u)
-    A["ss_ctab_win"] = IntProperty(name="Janela nº", default=0, min=0, max=8, update=u,
-                                   description="Em qual janela (1 = a mais perto do eixo; 0 = a última)")
-    A["ss_ctab_end"] = EnumProperty(name="Ponta da janela", items=_end, default='OUTER', update=u)
-    f("ss_ctab_h", "Altura da orelha", 0.0, "0 = automático")
-    A["ss_ctab_dir"] = EnumProperty(name="Dobra para", items=[('UP', "Cima (+Z)", "Lado da chapa de cima da garra"),
-                                                             ('DOWN', "Baixo (−Z)", "Lado do trambulador")],
+    A["ss_spring_leg"] = FloatProperty(name="Leg Length", default=2.0, min=1.0, max=6.0, update=u,
+                                       description="Spring legs relative to its radius")
+    A["ss_spring_gap"] = FloatProperty(name="Space Between Coils (× wire)", default=1.3, min=0.0, max=10.0,
+                                       update=u, description="Gap between one coil and the next, in wire diameters (0 = touching coils)")
+    _where = [('WINDOW', "In the Window", "Tab bent at the end of an arm window"),
+              ('EDGE', "On the Edge", "On the outer edge of the arm")]
+    _end = [('INNER', "End near the shaft", ""), ('OUTER', "End far from the shaft", "")]
+    A["ss_stab_where"] = EnumProperty(name="Where", items=_where, default='WINDOW', update=u)
+    A["ss_stab_win"] = IntProperty(name="Window No.", default=1, min=0, max=8, update=u,
+                                   description="In which window (1 = the closest to the shaft; 0 = the last)")
+    A["ss_stab_end"] = EnumProperty(name="Window End", items=_end, default='INNER', update=u)
+    f("ss_stab_h", "Tab Height", 0.0, "0 = automatic (up to the spring leg)")
+    A["ss_ctab_where"] = EnumProperty(name="Where", items=_where, default='WINDOW', update=u)
+    A["ss_ctab_win"] = IntProperty(name="Window No.", default=0, min=0, max=8, update=u,
+                                   description="In which window (1 = the closest to the shaft; 0 = the last)")
+    A["ss_ctab_end"] = EnumProperty(name="Window End", items=_end, default='OUTER', update=u)
+    f("ss_ctab_h", "Tab Height", 0.0, "0 = automatic")
+    A["ss_ctab_dir"] = EnumProperty(name="Bends Towards", items=[('UP', "Up (+Z)", "Side of the upper plate of the claw"),
+                                                             ('DOWN', "Down (−Z)", "Drum side")],
                                     default='UP', update=u)
-    A["ss_spring_open"] = FloatProperty(name="Abertura das pernas", default=0.0, subtype='ANGLE', update=u,
-                                        description="Ângulo entre as duas pernas da mola de retorno")
-    A["ss_lever"] = BoolProperty(name="Alavanca do pedal", default=False, update=u,
-                                 description="Alavanca encaixada na ponta estriada, com a borracha do pé")
-    f("ss_lever_len", "Comprimento da alavanca", 0.12)
-    A["ss_lever_angle"] = FloatProperty(name="Direção da alavanca", default=0.0, subtype='ANGLE', update=u)
-    f("ss_lever_w", "Largura da alavanca", 0.014)
-    f("ss_peg_len", "Comprimento da pedaleira", 0.045)
-    A["ss_lever_tilt"] = FloatProperty(name="Inclinação da alavanca", default=0.0, min=-math.radians(80),
+    A["ss_spring_open"] = FloatProperty(name="Leg Spread", default=0.0, subtype='ANGLE', update=u,
+                                        description="Angle between the two legs of the return spring")
+    A["ss_lever"] = BoolProperty(name="Pedal Lever", default=False, update=u,
+                                 description="Lever fitted on the splined end, with the foot rubber")
+    f("ss_lever_len", "Lever Length", 0.12)
+    A["ss_lever_angle"] = FloatProperty(name="Lever Direction", default=0.0, subtype='ANGLE', update=u)
+    f("ss_lever_w", "Lever Width", 0.014)
+    f("ss_peg_len", "Foot Peg Length", 0.045)
+    A["ss_lever_tilt"] = FloatProperty(name="Lever Tilt", default=0.0, min=-math.radians(80),
                                        max=math.radians(80), subtype='ANGLE', update=u,
-                                       description="Vira a alavanca para fora (+) ou para dentro (−) do plano reto")
-    A["ss_peg_side"] = EnumProperty(name="Lado da pedaleira", items=[
-        ('OUT', "Para fora", "A borracha do pé sai para o lado de fora (ponta do eixo)"),
-        ('IN', "Para dentro", "A borracha do pé sai para o lado do motor")], default='OUT', update=u)
+                                       description="Tilts the lever outwards (+) or inwards (−) from the straight plane")
+    A["ss_peg_side"] = EnumProperty(name="Foot Peg Side", items=[
+        ('OUT', "Outwards", "The foot rubber comes out towards the outside (end of the shaft)"),
+        ('IN', "Inwards", "The foot rubber comes out towards the engine side")], default='OUT', update=u)
     # garra de seleção (peça): placa em forma de garra (gancho) no plano do braço, por cima da ponta do braço,
     # girando num pino; a boca da garra abraça um pino do trambulador
-    f("sc_t", "Espessura", 0.0025)
-    f("sc_pivot_r", "Raio do pino da garra", 0.0025)
-    A["sc_key"] = BoolProperty(name="Furo com chaveta", default=False, update=u)
-    f("sc_body_r", "Raio do corpo (no pino)", 0.0, "0 = automático")
-    f("sc_reach", "Pino até o centro da boca", 0.0, "0 = automático")
-    f("sc_jaw_r", "Raio da boca", 0.0, "Raio de dentro da boca (pino do trambulador + folga). 0 = automático")
-    f("sc_jaw_band", "Espessura em volta da boca", 0.0, "0 = automático")
-    A["sc_jaw_dir"] = EnumProperty(name="Mandíbula comprida", items=[('NEG', "Lado −Y", ""), ('POS', "Lado +Y", "")],
-                                   default='NEG', update=u, description="De que lado fica a mandíbula comprida (com a "
-                                                                        "ponta virada)")
-    f("sc_upper_len", "Mandíbula curta", 0.0, "Quanto a mandíbula curta passa do centro da boca. 0 = automático")
-    f("sc_lower_len", "Mandíbula comprida", 0.0, "Quanto a mandíbula comprida passa do centro da boca. 0 = automático")
-    f("sc_tip_h", "Altura da ponta virada", 0.0, "Quanto a ponta da mandíbula comprida sobe. 0 = automático")
-    A["sc_custom"] = PointerProperty(name="Malha própria", type=bpy.types.Object, update=u,
+    f("sc_t", "Thickness", 0.0025)
+    f("sc_pivot_r", "Claw Pin Radius", 0.0025)
+    A["sc_key"] = BoolProperty(name="Bore with Keyway", default=False, update=u)
+    f("sc_body_r", "Body Radius (at the pin)", 0.0, "0 = automatic")
+    f("sc_reach", "Pin to Jaw Center", 0.0, "0 = automatic")
+    f("sc_jaw_r", "Jaw Radius", 0.0, "Inner radius of the jaw (drum pin + clearance). 0 = automatic")
+    f("sc_jaw_band", "Thickness Around the Jaw", 0.0, "0 = automatic")
+    A["sc_jaw_dir"] = EnumProperty(name="Long Jaw", items=[('NEG', "−Y Side", ""), ('POS', "+Y Side", "")],
+                                   default='NEG', update=u, description="On which side the long jaw (with the bent tip) sits")
+    f("sc_upper_len", "Short Jaw", 0.0, "How far the short jaw extends past the jaw center. 0 = automatic")
+    f("sc_lower_len", "Long Jaw", 0.0, "How far the long jaw extends past the jaw center. 0 = automatic")
+    f("sc_tip_h", "Bent Tip Height", 0.0, "How much the tip of the long jaw rises. 0 = automatic")
+    A["sc_custom"] = PointerProperty(name="Custom Mesh", type=bpy.types.Object, update=u,
                                      poll=lambda self, o: o.type == 'MESH' and o.mech.gen_kind != 'SHIFT_CLAW',
-                                     description="Usa a malha deste objeto no lugar da garra do addon. Origem do "
-                                                 "objeto = pino da garra; +X = para a boca (pino do trambulador)")
-    f("sc_lift", "Altura acima do braço", 0.0, "Espaço entre o braço e a garra (onde fica a mola). 0 = automático")
-    A["sc_springs"] = BoolProperty(name="Mola de retorno da garra", default=True, update=u,
-                                   description="Mola enrolada no pino, entre o braço e a garra: uma perna na orelha "
-                                               "do braço e a outra na garra")
-    f("sc_spring_r", "Raio da mola", 0.0, "0 = automático")
-    f("sc_spring_wire", "Diâmetro do arame", 0.0, "0 = automático")
-    A["sc_spring_turns"] = FloatProperty(name="Voltas", default=2.5, min=0.5, max=10.0, update=u)
-    A["sc_spring_gap"] = FloatProperty(name="Espaço entre voltas (× arame)", default=0.15, min=0.0, max=5.0,
-                                       update=u, description="0 = voltas encostadas")
-    f("sc_spring_leg", "Perna 1 (até o braço)", 0.0, "0 = automático")
-    f("sc_spring_leg2", "Perna 2 (até a garra)", 0.0, "0 = automático")
-    A["sc_spring_ang"] = FloatProperty(name="Direção da perna 1", default=math.pi, subtype='ANGLE', update=u,
-                                       description="Para onde a perna 1 aponta (180° = para trás, na direção do eixo)")
-    A["sc_spring_open"] = FloatProperty(name="Abertura das pernas", default=math.radians(90.0), min=math.radians(-300),
+                                     description="Uses the mesh of this object instead of the add-on's claw. Object origin = claw pin; +X = towards the jaw (drum pin)")
+    f("sc_lift", "Height Above the Arm", 0.0, "Space between the arm and the claw (where the spring sits). 0 = automatic")
+    A["sc_springs"] = BoolProperty(name="Claw Return Spring", default=True, update=u,
+                                   description="Spring coiled around the pin, between the arm and the claw: one leg on the arm tab and the other on the claw")
+    f("sc_spring_r", "Spring Radius", 0.0, "0 = automatic")
+    f("sc_spring_wire", "Wire Diameter", 0.0, "0 = automatic")
+    A["sc_spring_turns"] = FloatProperty(name="Coils", default=2.5, min=0.5, max=10.0, update=u)
+    A["sc_spring_gap"] = FloatProperty(name="Space Between Coils (× wire)", default=0.15, min=0.0, max=5.0,
+                                       update=u, description="0 = touching coils")
+    f("sc_spring_leg", "Leg 1 (to the arm)", 0.0, "0 = automatic")
+    f("sc_spring_leg2", "Leg 2 (to the claw)", 0.0, "0 = automatic")
+    A["sc_spring_ang"] = FloatProperty(name="Leg 1 Direction", default=math.pi, subtype='ANGLE', update=u,
+                                       description="Where leg 1 points (180° = backwards, towards the shaft)")
+    A["sc_spring_open"] = FloatProperty(name="Leg Spread", default=math.radians(90.0), min=math.radians(-300),
                                         max=math.radians(300), subtype='ANGLE', update=u,
-                                        description="Ângulo entre as duas pernas")
+                                        description="Angle between the two legs")
     # alavanca limitadora (deslizador da estrela)
-    f("st_len", "Comprimento (pivô até o rolete)", 0.028)
-    f("st_w", "Largura", 0.012)
-    f("st_t", "Espessura", 0.003)
-    f("st_boss_r", "Raio do cubo do pivô", 0.008)
-    f("st_hole_r", "Raio do furo do pivô", 0.004)
-    f("st_roll_r", "Raio do rolete", 0.0045)
-    f("st_roll_w", "Largura do rolete", 0.006)
-    A["st_tab"] = BoolProperty(name="Orelha da mola", default=True, update=u)
-    f("st_tab_len", "Comprimento da orelha", 0.012)
-    A["st_tab_pos"] = FloatProperty(name="Posição da orelha", default=0.45, min=0.0, max=1.2, subtype='FACTOR',
-                                    update=u, description="Ao longo do braço (0 = no pivô, 1 = no rolete)")
-    A["st_tab_side"] = EnumProperty(name="Lado da orelha", items=[('NEG', "Lado −Y", ""), ('POS', "Lado +Y", "")],
+    f("st_len", "Length (pivot to roller)", 0.028)
+    f("st_w", "Width", 0.012)
+    f("st_t", "Thickness", 0.003)
+    f("st_boss_r", "Pivot Hub Radius", 0.008)
+    f("st_hole_r", "Pivot Hole Radius", 0.004)
+    f("st_roll_r", "Roller Radius", 0.0045)
+    f("st_roll_w", "Roller Width", 0.006)
+    A["st_tab"] = BoolProperty(name="Spring Tab", default=True, update=u)
+    f("st_tab_len", "Tab Length", 0.012)
+    A["st_tab_pos"] = FloatProperty(name="Tab Position", default=0.45, min=0.0, max=1.2, subtype='FACTOR',
+                                    update=u, description="Along the arm (0 = at the pivot, 1 = at the roller)")
+    A["st_tab_side"] = EnumProperty(name="Tab Side", items=[('NEG', "−Y Side", ""), ('POS', "+Y Side", "")],
                                     default='NEG', update=u)
-    f("st_tab_hole_r", "Furo da orelha", 0.0, "0 = automático")
-    A["st_mid_boss"] = BoolProperty(name="Bucha no meio", default=False, update=u,
-                                    description="Rebite/bucha no meio do braço (como em muitas motos)")
-    f("st_mid_boss_r", "Raio da bucha", 0.0, "0 = automático")
-    A["st_mid_pos"] = FloatProperty(name="Posição da bucha", default=0.5, min=0.1, max=0.9, subtype='FACTOR', update=u)
-    A["st_taper"] = FloatProperty(name="Afinar até o rolete", default=0.0, min=0.0, max=0.9, subtype='FACTOR',
-                                  update=u, description="Braço mais fino na ponta do rolete")
+    f("st_tab_hole_r", "Tab Hole", 0.0, "0 = automatic")
+    A["st_mid_boss"] = BoolProperty(name="Bushing in the Middle", default=False, update=u,
+                                    description="Rivet/bushing in the middle of the arm (as in many motorcycles)")
+    f("st_mid_boss_r", "Bushing Radius", 0.0, "0 = automatic")
+    A["st_mid_pos"] = FloatProperty(name="Bushing Position", default=0.5, min=0.1, max=0.9, subtype='FACTOR', update=u)
+    A["st_taper"] = FloatProperty(name="Taper Towards the Roller", default=0.0, min=0.0, max=0.9, subtype='FACTOR',
+                                  update=u, description="Thinner arm at the roller end")
     # mola: ganchos e ponto preso fora do eixo
-    A["sp_hooks"] = BoolProperty(name="Ganchos nas pontas", default=False, update=u,
-                                 description="Mola de tração com gancho em cada ponta")
-    f("sp_target_x", "Ponto na peça (X local)", 0.0, min=-10.0)
-    f("sp_target_y", "Ponto na peça (Y local)", 0.0, min=-10.0)
+    A["sp_hooks"] = BoolProperty(name="Hooks at the Ends", default=False, update=u,
+                                 description="Extension spring with a hook at each end")
+    f("sp_target_x", "Point on the Part (local X)", 0.0, min=-10.0)
+    f("sp_target_y", "Point on the Part (local Y)", 0.0, min=-10.0)
     # ponta fixa da mola (onde a outra ponta fica presa)
-    A["sp_anchor_on"] = BoolProperty(name="Posicionar a ponta fixa", default=False, update=_sp_anchor_toggle,
-                                     description="Escolher onde a ponta de baixo da mola fica presa; a mola "
-                                                 "se vira sozinha para apontar para a ponta que se move")
-    A["sp_anchor"] = PointerProperty(name="Ponta fixa presa em", type=bpy.types.Object, update=_sp_anchor_obj,
-                                     description="Peça parada onde a mola prende (ex.: carcaça). Vazio = "
-                                                 "coordenadas do mundo")
+    A["sp_anchor_on"] = BoolProperty(name="Position the Fixed End", default=False, update=_sp_anchor_toggle,
+                                     description="Choose where the lower end of the spring is attached; the spring turns by itself to point at the moving end")
+    A["sp_anchor"] = PointerProperty(name="Fixed End Attached To", type=bpy.types.Object, update=_sp_anchor_obj,
+                                     description="Stationary part where the spring hooks (e.g. housing). Empty = world coordinates")
     for _ax in "xyz":
-        A["sp_anchor_" + _ax] = FloatProperty(name="Ponta fixa " + _ax.upper(), default=0.0, subtype='DISTANCE',
+        A["sp_anchor_" + _ax] = FloatProperty(name="Fixed End " + _ax.upper(), default=0.0, subtype='DISTANCE',
                                               unit='LENGTH', precision=4, step=0.01, update=_sp_anchor_upd,
-                                              description="Posição da ponta fixa (no espaço da peça escolhida, "
-                                                          "ou do mundo)")
-    A["bal_hide_shaft"] = BoolProperty(name="Sem eixo próprio", default=False, update=u,
-                                       description="O eixo é outra peça (escolhida no painel do motor)")
-    A["bal_weights"] = IntProperty(name="Contrapesos", default=1, min=1, max=4, update=u)
-    f("bal_w_r", "Raio do contrapeso", 0.035)
-    A["bal_w_span"] = FloatProperty(name="Abertura", default=160.0, min=20.0, max=330.0, update=u,
-                                    description="Ângulo (graus) que cada contrapeso cobre")
-    f("bal_w_t", "Espessura do contrapeso", 0.020)
-    f("bal_w_gap", "Distância entre contrapesos", 0.060)
-    f("bal_w_off", "Posição do contrapeso", 0.0, "Deslocamento ao longo do eixo (0 = centro)", min=-10.0)
-    A["bal_phase"] = FloatProperty(name="Ângulo do contrapeso", default=0.0, subtype='ANGLE', update=u)
-    A["bal_teeth"] = IntProperty(name="Dentes da engrenagem", default=0, min=0, max=300, update=u,
-                                 description="0 = sem engrenagem")
-    f("bal_module", "Módulo", 0.002, precision=4)
-    f("bal_gear_w", "Largura da engrenagem", 0.012)
-    f("bal_gear_pos", "Posição da engrenagem", -0.06, "Ao longo do eixo (0 = centro)", min=-10.0)
-    A["bal_gear_rot"] = FloatProperty(name="Giro dos dentes", default=0.0, subtype='ANGLE', update=u,
-                                      description="Gira só a engrenagem (para alinhar os dentes com a outra)")
+                                              description="Position of the fixed end (in the space of the chosen part, or of the world)")
+    A["bal_hide_shaft"] = BoolProperty(name="No Shaft of Its Own", default=False, update=u,
+                                       description="The shaft is another part (chosen in the engine panel)")
+    A["bal_weights"] = IntProperty(name="Counterweights", default=1, min=1, max=4, update=u)
+    f("bal_w_r", "Counterweight Radius", 0.035)
+    A["bal_w_span"] = FloatProperty(name="Spread", default=160.0, min=20.0, max=330.0, update=u,
+                                    description="Angle (degrees) covered by each counterweight", **PROP_CTX)
+    f("bal_w_t", "Counterweight Thickness", 0.020)
+    f("bal_w_gap", "Distance Between Counterweights", 0.060)
+    f("bal_w_off", "Counterweight Position", 0.0, "Offset along the axis (0 = center)", min=-10.0)
+    A["bal_phase"] = FloatProperty(name="Counterweight Angle", default=0.0, subtype='ANGLE', update=u)
+    A["bal_teeth"] = IntProperty(name="Gear Teeth", default=0, min=0, max=300, update=u,
+                                 description="0 = no gear")
+    f("bal_module", "Module", 0.002, precision=4)
+    f("bal_gear_w", "Gear Width", 0.012)
+    f("bal_gear_pos", "Gear Position", -0.06, "Along the axis (0 = center)", min=-10.0)
+    A["bal_gear_rot"] = FloatProperty(name="Teeth Rotation", default=0.0, subtype='ANGLE', update=u,
+                                      description="Rotates only the gear (to align the teeth with the other one)")
     # trambulador (eixo de giro = Z local)
-    f("dr_radius", "Raio do tambor", 0.022)
-    f("dr_length", "Comprimento do tambor", 0.080)
-    A["dr_positions"] = IntProperty(name="Posições", default=6, min=2, max=8, update=u,
-                                    description="Número de posições (marchas + neutro)")
-    A["dr_labels"] = StringProperty(name="Nomes das posições", default="1,N,2,3,4,5", update=u,
-                                    description="Separados por vírgula, na ordem do giro do tambor")
-    A["dr_neutral"] = IntProperty(name="Posição de repouso", default=1, min=0, max=7, update=u,
-                                  description="Posição em que as peças foram montadas (normalmente o neutro)")
-    A["dr_step"] = FloatProperty(name="Giro por posição", default=math.radians(60.0), min=math.radians(5.0),
+    f("dr_radius", "Drum Radius", 0.022)
+    f("dr_length", "Drum Length", 0.080)
+    A["dr_positions"] = IntProperty(name="Positions", default=6, min=2, max=8, update=u,
+                                    description="Number of positions (gears + neutral)")
+    A["dr_labels"] = StringProperty(name="Position Names", default="1,N,2,3,4,5", update=u,
+                                    description="Separated by commas, in the order of the drum rotation")
+    A["dr_neutral"] = IntProperty(name="Rest Position", default=1, min=0, max=7, update=u,
+                                  description="Position in which the parts were assembled (usually neutral)", **PROP_CTX)
+    A["dr_step"] = FloatProperty(name="Rotation per Position", default=math.radians(60.0), min=math.radians(5.0),
                                  max=math.radians(180.0), subtype='ANGLE', update=u)
-    A["dr_dwell"] = FloatProperty(name="Trecho reto", default=0.35, min=0.0, max=0.9, update=u,
-                                  description="Parte de cada passo em que a canaleta fica reta (garfo parado)")
-    f("dr_groove_w", "Largura da canaleta", 0.006)
-    f("dr_groove_d", "Profundidade da canaleta", 0.003)
-    f("dr_shaft_r", "Raio das pontas", 0.008)
-    f("dr_shaft_len", "Comprimento das pontas", 0.015)
-    A["dr_pins"] = BoolProperty(name="Pinos de seleção", default=True, update=u,
-                                description="Pinos na ponta do tambor (onde a catraca do pedal empurra)")
-    f("dr_pin_r", "Raio dos pinos", 0.0025)
-    f("dr_pin_len", "Comprimento dos pinos", 0.006)
-    f("dr_pin_circle", "Raio do círculo dos pinos", 0.014)
-    A["dr_command"] = BoolProperty(name="Comandar pela posição", default=True, update=_generic_update,
-                                   description="O giro do tambor vem do valor 'Posição' (que pode ser animado)")
-    A["dr_pos"] = FloatProperty(name="Posição", default=1.0, min=0.0, max=7.0, update=_generic_update,
-                                description="Posição do trambulador (0 = primeira da lista). Valores entre "
-                                            "posições giram o tambor no meio da troca. Anime com a tecla I")
-    A["dr_drive"] = EnumProperty(name="Quem comanda", items=[
-        ('POS', "Posição (animada)", "Anime 'Posição'; o pedal acompanha"),
-        ('PEDAL', "Pedal (eixo de câmbio)", "Anime o pedal do eixo de câmbio: cada pisada passa ou volta uma "
-                                            "marcha (catraca), como na moto")], default='POS', update=_generic_update)
-    A["dr_pedal"] = PointerProperty(name="Eixo de câmbio", type=bpy.types.Object, update=_generic_update,
+    A["dr_dwell"] = FloatProperty(name="Straight Segment", default=0.35, min=0.0, max=0.9, update=u,
+                                  description="Part of each step in which the groove stays straight (fork stationary)")
+    f("dr_groove_w", "Track Groove Width", 0.006)
+    f("dr_groove_d", "Track Groove Depth", 0.003)
+    f("dr_shaft_r", "Ends Radius", 0.008)
+    f("dr_shaft_len", "Ends Length", 0.015)
+    A["dr_pins"] = BoolProperty(name="Shift Pins", default=True, update=u,
+                                description="Pins at the end of the drum (where the pedal ratchet pushes)")
+    f("dr_pin_r", "Pin Radius", 0.0025)
+    f("dr_pin_len", "Pin Length", 0.006)
+    f("dr_pin_circle", "Pin Circle Radius", 0.014)
+    A["dr_command"] = BoolProperty(name="Drive by Position", default=True, update=_generic_update,
+                                   description="The drum rotation comes from the 'Position' value (which can be animated)")
+    A["dr_pos"] = FloatProperty(name="Position", default=1.0, min=0.0, max=7.0, update=_generic_update,
+                                description="Drum position (0 = first in the list). Values between positions turn the drum midway through the shift. Animate with the I key")
+    A["dr_drive"] = EnumProperty(name="Driven By", items=[
+        ('POS', "Position (animated)", "Animate 'Position'; the pedal follows"),
+        ('PEDAL', "Pedal (shift shaft)", "Animate the pedal of the shift shaft: each press shifts one gear up or down (ratchet), as in motorcycles")], default='POS', update=_generic_update)
+    A["dr_pedal"] = PointerProperty(name="Shift Shaft", type=bpy.types.Object, update=_generic_update,
                                     poll=lambda self, o: o.mech.gen_kind == 'SHIFT_SHAFT')
     # estrela do seletor e rolamentos
-    A["dr_star"] = BoolProperty(name="Estrela do seletor", default=False, update=u,
-                                description="Estrela na ponta com um vale por posição (onde o rolete da alavanca "
-                                            "limitadora assenta) e pinos para a garra")
-    A["dr_star_side"] = EnumProperty(name="Ponta", items=[('POS', "Ponta +Z", ""), ('NEG', "Ponta −Z", "")],
-                                     default='POS', update=u)
-    f("dr_star_r", "Raio da estrela", 0.0, "0 = automático")
-    f("dr_star_t", "Espessura da estrela", 0.0, "0 = automático")
-    f("dr_star_depth", "Profundidade dos vales", 0.0, "0 = automático")
-    f("dr_star_gap", "Afastamento da ponta", 0.002, "Distância entre o tambor e a estrela", min=0.0)
-    A["dr_star_pins"] = BoolProperty(name="Pinos na estrela", default=True, update=u)
-    f("dr_star_pin_circ", "Raio do círculo dos pinos", 0.0, "0 = automático")
-    A["dr_star_shape"] = EnumProperty(name="Formato", items=[
-        ('POINTED', "Pontas (estrela)", "Pontas agudas entre os vales, como a estrela da moto"),
-        ('ROUND', "Topo redondo", "Topo cilíndrico com um entalhe por posição")], default='POINTED', update=u)
-    A["dr_star_vw"] = FloatProperty(name="Largura dos vales", default=0.5, min=0.1, max=1.0, subtype='FACTOR', update=u,
-                                    description="Largura de cada vale em relação ao passo entre posições")
-    A["dr_star_tip"] = FloatProperty(name="Ponta (agudeza)", default=1.7, min=1.0, max=4.0, update=u,
-                                     description="Formato estrela: 1 = flancos retos, maior = vales mais redondos e "
-                                                 "pontas mais finas")
-    A["dr_star_n_depth"] = FloatProperty(name="Profundidade do vale do neutro", default=1.0, min=0.0, max=2.0,
+    A["dr_star"] = BoolProperty(name="Shift Star", default=False, update=u,
+                                description="Star at the end with one valley per position (where the detent lever roller settles) and pins for the claw")
+    A["dr_star_side"] = EnumProperty(name="End", items=[('POS', "+Z End", ""), ('NEG', "−Z End", "")],
+                                     default='POS', update=u, **PROP_CTX)
+    f("dr_star_r", "Star Radius", 0.0, "0 = automatic")
+    f("dr_star_t", "Star Thickness", 0.0, "0 = automatic")
+    f("dr_star_depth", "Valley Depth", 0.0, "0 = automatic")
+    f("dr_star_gap", "End Gap", 0.002, "Distance between the drum and the star", min=0.0)
+    A["dr_star_pins"] = BoolProperty(name="Pins on the Star", default=True, update=u)
+    f("dr_star_pin_circ", "Pin Circle Radius", 0.0, "0 = automatic")
+    A["dr_star_shape"] = EnumProperty(name="Star Shape", items=[
+        ('POINTED', "Points (star)", "Sharp points between the valleys, like a motorcycle shift star"),
+        ('ROUND', "Round Top", "Cylindrical top with one notch per position")], default='POINTED', update=u)
+    A["dr_star_vw"] = FloatProperty(name="Valley Width", default=0.5, min=0.1, max=1.0, subtype='FACTOR', update=u,
+                                    description="Width of each valley relative to the pitch between positions")
+    A["dr_star_tip"] = FloatProperty(name="Point (sharpness)", default=1.7, min=1.0, max=4.0, update=u,
+                                     description="Star shape: 1 = straight flanks, higher = rounder valleys and thinner points")
+    A["dr_star_n_depth"] = FloatProperty(name="Neutral Valley Depth", default=1.0, min=0.0, max=2.0,
                                          subtype='FACTOR', update=u,
-                                         description="Vale do neutro em relação aos outros (menor = neutro mais "
-                                                     "raso, mais fácil de passar)")
-    A["dr_star_n_width"] = FloatProperty(name="Largura do vale do neutro", default=1.0, min=0.2, max=2.0,
+                                         description="Neutral valley relative to the others (smaller = shallower neutral, easier to pass)")
+    A["dr_star_n_width"] = FloatProperty(name="Neutral Valley Width", default=1.0, min=0.2, max=2.0,
                                          subtype='FACTOR', update=u)
-    A["dr_star_holes"] = IntProperty(name="Furos", default=0, min=0, max=12, update=u)
-    f("dr_star_hole_r", "Raio dos furos", 0.0, "0 = automático")
-    f("dr_star_hole_circ", "Raio do círculo dos furos", 0.0, "0 = automático")
-    f("dr_star_bore", "Furo central (parafuso)", 0.0)
-    A["dr_star_dowels"] = IntProperty(name="Pinos-guia", default=0, min=0, max=6, update=u,
-                                      description="Pininhos que travam a estrela no tambor")
-    A["dr_stop_dir"] = FloatProperty(name="Direção do limitador", default=math.radians(90.0), subtype='ANGLE',
-                                     update=u, description="De que lado (em volta do tambor) fica o rolete da "
-                                                           "alavanca limitadora")
-    A["dr_bearing"] = EnumProperty(name="Rolamentos", items=[
-        ('NONE', "Sem", ""), ('NEG', "Ponta −Z", ""), ('POS', "Ponta +Z", ""), ('BOTH', "As duas", "")],
-        default='NONE', update=u)
-    f("dr_brg_r", "Raio externo do rolamento", 0.0, "0 = automático")
-    f("dr_brg_w", "Largura do rolamento", 0.0, "0 = automático")
-    f("dr_brg_off", "Posição do rolamento", 0.0, "Distância da face do tambor até o centro do rolamento "
-                                                  "(0 = automático, na ponta do eixo)", min=-1.0)
+    A["dr_star_holes"] = IntProperty(name="Holes", default=0, min=0, max=12, update=u, **PROP_CTX)
+    f("dr_star_hole_r", "Hole Radius", 0.0, "0 = automatic")
+    f("dr_star_hole_circ", "Hole Circle Radius", 0.0, "0 = automatic")
+    f("dr_star_bore", "Center Hole (screw)", 0.0)
+    A["dr_star_dowels"] = IntProperty(name="Guide Pins", default=0, min=0, max=6, update=u,
+                                      description="Small pins that lock the star to the drum")
+    A["dr_stop_dir"] = FloatProperty(name="Detent Direction", default=math.radians(90.0), subtype='ANGLE',
+                                     update=u, description="On which side (around the drum) the detent lever roller sits")
+    A["dr_bearing"] = EnumProperty(name="Bearings", items=[
+        ('NONE', "Off", ""), ('NEG', "−Z End", ""), ('POS', "+Z End", ""), ('BOTH', "Both", "")],
+        default='NONE', update=u, **PROP_CTX)
+    f("dr_brg_r", "Bearing Outer Radius", 0.0, "0 = automatic")
+    f("dr_brg_w", "Bearing Width", 0.0, "0 = automatic")
+    f("dr_brg_off", "Bearing Position", 0.0, "Distance from the drum face to the bearing center (0 = automatic, at the end of the shaft)", min=-1.0)
     A["drum_tracks"] = CollectionProperty(type=MECH_DrumTrack)
     A["drum_active"] = IntProperty(default=0)
     # canal do garfo (na engrenagem deslizante)
-    A["fg_on"] = BoolProperty(name="Canal do garfo", default=False, update=u,
-                              description="Sulco em volta da engrenagem onde a garra do garfo seletor encaixa")
-    A["fg_mode"] = EnumProperty(name="Onde", items=[
-        ('TEETH', "No meio dos dentes", "O sulco corta os dentes (engrenagem deslizante com garras dos dois lados)"),
-        ('COLLAR', "Num colar lateral", "Um colar sai de uma face da engrenagem com o sulco nele"),
+    A["fg_on"] = BoolProperty(name="Fork Groove", default=False, update=u,
+                              description="Groove around the gear where the claw of the shift fork fits")
+    A["fg_mode"] = EnumProperty(name="Where", items=[
+        ('TEETH', "In the Middle of the Teeth", "The groove cuts the teeth (sliding gear with dogs on both sides)"),
+        ('COLLAR', "On a Side Collar", "A collar comes out of one face of the gear with the groove in it"),
     ], default='TEETH', update=u)
-    f("fg_w", "Largura do canal", 0.005)
-    f("fg_r", "Raio do fundo do canal", 0.0, "0 = automático (um pouco abaixo da base dos dentes ou do colar)")
-    f("fg_pos", "Posição", 0.0, "Deslocamento do canal ao longo do eixo (0 = meio dos dentes / do colar)",
+    f("fg_w", "Groove Width", 0.005)
+    f("fg_r", "Groove Bottom Radius", 0.0, "0 = automatic (slightly below the base of the teeth or of the collar)")
+    f("fg_pos", "Position", 0.0, "Groove offset along the axis (0 = middle of the teeth / collar)",
       min=-10.0)
-    A["fg_side"] = EnumProperty(name="Lado do colar", items=[('FRONT', "Frente (+Z)", ""), ('BACK', "Trás (−Z)", "")],
+    A["fg_side"] = EnumProperty(name="Collar Side", items=[('FRONT', "Front (+Z)", ""), ('BACK', "Back (−Z)", "")],
                                 default='FRONT', update=u)
-    f("fg_collar_r", "Raio do colar", 0.0, "0 = automático")
-    f("fg_collar_len", "Comprimento do colar", 0.010)
+    f("fg_collar_r", "Collar Radius", 0.0, "0 = automatic")
+    f("fg_collar_len", "Collar Length", 0.010)
     # garfo seletor (desliza ao longo do Z local = eixo da haste)
-    A["fk_origin"] = EnumProperty(name="Origem do garfo", items=[
-        ('ROD', "No eixo da haste", "Origem no centro do cubo (garfos antigos)"),
-        ('CLAW', "No centro da garra", "Origem no centro da garra: coloque o garfo no centro da engrenagem, "
-                                       "na altura do canal"),
+    A["fk_origin"] = EnumProperty(name="Fork Origin", items=[
+        ('ROD', "At the Rod Axis", "Origin at the hub center (older forks)"),
+        ('CLAW', "At the Claw Center", "Origin at the claw center: place the fork at the gear center, at the groove height"),
     ], default='ROD', update=_fork_origin_update,
-        description="Onde fica a origem do objeto. Trocar mantém o garfo no mesmo lugar")
-    f("fk_rod_r", "Raio da haste (furo)", 0.006)
-    f("fk_hub_r", "Raio do cubo", 0.010)
-    f("fk_hub_len", "Comprimento do cubo", 0.024)
-    f("fk_dist", "Distância até a engrenagem", 0.045, "Do eixo da haste ao eixo da engrenagem")
-    f("fk_r_in", "Raio interno da garra", 0.022)
-    f("fk_r_out", "Raio externo da garra", 0.029)
-    f("fk_t", "Espessura da garra", 0.005, "Na direção da haste (encaixa no canal da engrenagem)")
-    A["fk_open"] = FloatProperty(name="Abertura", default=math.radians(150.0), min=0.0, max=math.radians(300.0),
-                                 subtype='ANGLE', update=u, description="Ângulo da abertura do garfo")
-    f("fk_arm_w", "Largura do braço", 0.010)
-    f("fk_arm_wb", "Largura na base (cubo)", 0.0, "Largura do braço onde sai do cubo. 0 = usa a largura do braço")
-    f("fk_arm_wt", "Largura na garra", 0.0, "Largura do braço onde encontra a garra. 0 = 1,3 × a largura do braço")
-    f("fk_arm_t", "Espessura do braço", 0.006)
-    f("fk_z", "Deslocamento da garra", 0.0, "Garra fora do centro do cubo, ao longo da haste", min=-10.0)
-    A["fk_open_dir"] = FloatProperty(name="Direção da abertura", default=0.0, subtype='ANGLE', update=u,
-                                     description="Para onde a abertura da garra fica virada, em volta da "
-                                                 "engrenagem (0 = para longe da haste). Vire para a engrenagem "
-                                                 "que engrena com esta, para não bater nos dentes dela")
-    A["fk_pads"] = BoolProperty(name="Sapatas nas pontas", default=True, update=u,
-                                description="Ressalto nas pontas da garra (onde encosta na engrenagem)")
-    f("fk_pin_r", "Raio do pino guia", 0.003)
-    f("fk_pin_len", "Comprimento do pino guia", 0.012)
-    A["fk_pin_angle"] = FloatProperty(name="Direção do pino guia", default=math.pi, subtype='ANGLE', update=u,
-                                      description="Em volta da haste (0 = para o lado da engrenagem)")
+        description="Where the object origin sits. Changing it keeps the fork in the same place")
+    f("fk_rod_r", "Rod Radius (bore)", 0.006)
+    f("fk_hub_r", "Hub Radius", 0.010)
+    f("fk_hub_len", "Hub Length", 0.024)
+    f("fk_dist", "Distance to the Gear", 0.045, "From the rod axis to the gear axis")
+    f("fk_r_in", "Claw Inner Radius", 0.022)
+    f("fk_r_out", "Claw Outer Radius", 0.029)
+    f("fk_t", "Claw Thickness", 0.005, "Along the rod (fits into the gear groove)")
+    A["fk_open"] = FloatProperty(name="Opening", default=math.radians(150.0), min=0.0, max=math.radians(300.0),
+                                 subtype='ANGLE', update=u, description="Angle of the fork opening", **PROP_CTX)
+    f("fk_arm_w", "Arm Width", 0.010)
+    f("fk_arm_wb", "Width at the Base (hub)", 0.0, "Arm width where it leaves the hub. 0 = use the arm width")
+    f("fk_arm_wt", "Width at the Claw", 0.0, "Arm width where it meets the claw. 0 = 1.3 × the arm width")
+    f("fk_arm_t", "Arm Thickness", 0.006)
+    f("fk_z", "Claw Offset", 0.0, "Claw off the hub center, along the rod", min=-10.0)
+    A["fk_open_dir"] = FloatProperty(name="Opening Direction", default=0.0, subtype='ANGLE', update=u,
+                                     description="Where the claw opening faces, around the gear (0 = away from the rod). Turn it towards the gear that meshes with this one, so it does not hit its teeth")
+    A["fk_pads"] = BoolProperty(name="Pads at the Tips", default=True, update=u,
+                                description="Pad at the claw tips (where it touches the gear)")
+    f("fk_pin_r", "Guide Pin Radius", 0.003)
+    f("fk_pin_len", "Guide Pin Length", 0.012)
+    A["fk_pin_angle"] = FloatProperty(name="Guide Pin Direction", default=math.pi, subtype='ANGLE', update=u,
+                                      description="Around the rod (0 = towards the gear)")
 
 
 _add_powertrain_props()
 
-_add_body_side("bf", "da frente")
-_add_body_side("bk", "de trás")
+_add_body_side("bf", "front")
+_add_body_side("bk", "back")
 
 _classes = (MECH_ShaftSection, MECH_LoopWheel, MECH_SectionSpec, MECH_CamLobe, MECH_DrumTrack, MECH_ObjectProps, MECH_Link, MECH_SceneProps, MECH_EngineProps)
 

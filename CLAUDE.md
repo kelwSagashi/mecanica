@@ -1,6 +1,6 @@
 # mecanica_blender — contexto para o Claude Code
 
-Addon de Blender (UI e textos em **português**) para física mecânica: engrenagens, eixos, virabrequim/motor,
+Addon de Blender (textos em **inglês** no código, com tradução para português em `locale_pt.py`) para física mecânica: engrenagens, eixos, virabrequim/motor,
 rolamentos, correntes/correias, embreagem, câmbio (trambulador, garfos, eixo de câmbio, garra, alavanca
 limitadora), rodas/pneus e comando de válvulas. Um solver cinemático move tudo ao vivo pela timeline.
 
@@ -34,7 +34,7 @@ Versão atual: **1.22.0** (`__init__.py` → `bl_info["version"]`).
 | Arquivo | Papel |
 |---|---|
 | `properties.py` | Todas as PropertyGroups (`obj.mech`, `scene.mech`, links). Prefixos por peça: `dr_` trambulador, `fk_` garfo, `ss_` eixo de câmbio, `sc_` garra de seleção, `st_` alavanca limitadora, `sp_` mola, `vt_` comando de válvulas, `wh_` roda/polia, `cl`… embreagem |
-| `generate.py` | `regenerate(obj, force)` despacha por `obj.mech.gen_kind`; `generate._busy` suprime updates; marca GEN_FLAG na malha; handler MESH_REV refaz malhas antigas ao abrir o arquivo |
+| `generate.py` | `regenerate(obj, force)` despacha por `obj.mech.gen_kind`; `generate._busy` suprime updates; marca GEN_FLAG na malha; `fix_old_meshes` (MESH_REV) refaz malhas antigas só pelo botão "Corrigir malhas antigas" (o extensions.blender.org não aceita refazer ao abrir) |
 | `solver.py` | Solver cinemático: 1 grau de liberdade por peça, `q` relativo à matriz de repouso. `FrameEval` (`fe.q`, `fe.set_q`, `fe.frame`); links (GEAR, COAXIAL, ATTACH, KINEMATIC, CAM, ROCKER, DETENT, SHIFT…); pré-passo `SHIFT_LINKS` com `_do_shift(fe, l)`; `parent_matrix(obj, fe) @ get_rest(obj)`, `capture_rest`, `dof_kind`, `world_axis` |
 | `parts.py` | Geometria de motor/transmissão. `_extrude` **não solda** → chamar `bmesh.ops.remove_doubles` antes de `_finish`. Atenção: depois de apagar vértices o bmesh reaproveita memória, então para pegar "só os vértices novos" use `set(bm.verts)` antes/depois, **nunca** `bm.verts[n:]` |
 | `gears.py` | Engrenagens evolventes, `_layered_solid`, `star_loop` (corrigido no ponto em 2π), `window_holes` |
@@ -44,7 +44,9 @@ Versão atual: **1.22.0** (`__init__.py` → `bl_info["version"]`).
 | `operators_engine.py` | `rebuild_engine` apaga e recria os objetos do motor (ENGINE_TAG `mech_engine_root`, ENGINE_KEY), preservando vínculos do usuário, seleção e edições do usuário (`_user_changes` contra `o["mech_auto"]`); use `_suspend_rebuild` para mudar várias propriedades de uma vez |
 | `valvetrain.py` | Comando de válvulas (folga no ciclo de 720°, came/balancim, acionamento corrente/correia/engrenagem, lado NEG/POS) |
 | `loops.py` | Corrente/correia; handlers precisam de `@persistent` |
-| `ui.py` | Painéis (aba "Mecânica" na barra lateral). Helper `_props(layout, m, nomes, título)` |
+| `i18n.py`, `locale_pt.py` | Idiomas: `tr()` para textos montados com `%`; textos passados direto o Blender traduz sozinho. Todo texto novo: inglês no código + português em `locale_pt.py` |
+| `wheels/` | Wheel do `pygears` (código em `vendor/pygears/`, refazer com `.github/scripts/build_wheel.py`). O zip clássico leva também a pasta `pygears/` |
+| `ui.py` | Painéis (aba "Mechanics"/"Mecânica" na barra lateral). Helper `_props(layout, m, nomes, título)` |
 
 ## Estado do câmbio (o que o usuário pediu e decidiu)
 - **Garfos**: uma haste por eixo (o garfo da 3ª do eixo principal numa haste, os outros 2 na outra); a distância

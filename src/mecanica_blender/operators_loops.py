@@ -6,6 +6,26 @@ from bpy.props import EnumProperty, IntProperty
 from mathutils import Matrix, Vector
 
 from . import generate, gears, loops, solver
+from .i18n import tr
+
+
+# O estado da corrente/correia fica gravado no arquivo, no idioma de quando foi calculado:
+# reconhece os textos em inglês e em português (inclusive os de projetos antigos).
+_OVERLAP = ("overlap", "sobrep")
+_MISPLACED = _OVERLAP + ("same place", "mesmo lugar", "out of plane", "fora do plano", "not parallel", "não paralelo")
+_BAD = _MISPLACED + ("differs", "different", "diferente", "does not rotate", "não gira", "does not match", "não combina")
+
+
+def status_overlap(st):
+    return any(w in st for w in _OVERLAP)
+
+
+def status_misplaced(st):
+    return any(w in st for w in _MISPLACED)
+
+
+def status_bad(st):
+    return any(w in st for w in _BAD)
 
 GEN_FLAG = generate.GEN_FLAG
 
@@ -28,7 +48,7 @@ def _finish_piece(context, obj, matrix):
 
 
 def make_sprocket(context, teeth, pitch, width=0.0, bore=0.05, roller=0.0, matrix=None, motor=False, speed=20.0):
-    obj = _new_mesh_object(context, "Roda_corrente_%dd" % teeth)
+    obj = _new_mesh_object(context, "Chain_sprocket_%dt" % teeth)
     m = obj.mech
     generate._busy.add(obj.name)
     try:
@@ -51,7 +71,7 @@ def make_sprocket(context, teeth, pitch, width=0.0, bore=0.05, roller=0.0, matri
 
 def make_pulley(context, profile, radius, width, groove, flange, bore=0.05, teeth=0, pitch=0.05, matrix=None,
                 motor=False, speed=20.0):
-    obj = _new_mesh_object(context, "Polia")
+    obj = _new_mesh_object(context, "Pulley")
     m = obj.mech
     generate._busy.add(obj.name)
     try:
@@ -75,7 +95,7 @@ def make_pulley(context, profile, radius, width, groove, flange, bore=0.05, teet
 
 def make_loop(context, kind, wheels, params, matrix=None):
     """Cria o objeto da corrente/correia passando pelas rodas (na ordem dada)."""
-    name = "Corrente" if kind == 'CHAIN' else "Correia"
+    name = "Chain" if kind == 'CHAIN' else "Belt"
     obj = _new_mesh_object(context, name)
     m = obj.mech
     loops._busy = True
@@ -123,13 +143,12 @@ def _wheel_like(o):
 
 
 class MECH_OT_loop_from_selected(bpy.types.Operator):
-    """Cria uma corrente ou correia passando pelas rodas selecionadas (a ativa é a primeira).
-    As rodas são ligadas por conexões de relação que se ajustam sozinhas"""
+    """Creates a chain or belt running over the selected wheels (the active one is the first). The wheels are linked by ratio connections that adjust themselves"""
     bl_idname = "mech.loop_from_selected"
-    bl_label = "Corrente/correia nas selecionadas"
+    bl_label = "Chain/Belt on Selected"
     bl_options = {'REGISTER', 'UNDO'}
 
-    kind: EnumProperty(name="Tipo", items=[('CHAIN', "Corrente", ""), ('BELT', "Correia", "")], default='CHAIN')
+    kind: EnumProperty(name="Type", items=[('CHAIN', "Chain", ""), ('BELT', "Belt", "")], default='CHAIN')
 
     @classmethod
     def poll(cls, context):
@@ -170,7 +189,7 @@ class MECH_OT_loop_from_selected(bpy.types.Operator):
             o.select_set(False)
         loop.select_set(True)
         context.view_layer.objects.active = loop
-        if loop.mech.loop_status and ("sobrep" in loop.mech.loop_status or "Adicione" in loop.mech.loop_status):
+        if status_overlap(loop.mech.loop_status):
             self.report({'WARNING'}, loop.mech.loop_status)
         return {'FINISHED'}
 
@@ -181,9 +200,9 @@ def _active_loop(context):
 
 
 class MECH_OT_loop_wheel_add(bpy.types.Operator):
-    """Acrescenta as peças selecionadas (rodas) ao percurso, depois da roda escolhida na lista"""
+    """Adds the selected parts (wheels) to the path, after the wheel chosen in the list"""
     bl_idname = "mech.loop_wheel_add"
-    bl_label = "Adicionar rodas selecionadas"
+    bl_label = "Add Selected Wheels"
     bl_options = {'REGISTER', 'UNDO'}
 
     @classmethod
@@ -196,7 +215,7 @@ class MECH_OT_loop_wheel_add(bpy.types.Operator):
         have = {lw.obj for lw in m.loop_wheels}
         new = [o for o in context.selected_objects if o is not loop and _wheel_like(o) and o not in have]
         if not new:
-            self.report({'WARNING'}, "Selecione as rodas (com Ctrl) e deixe a corrente/correia ativa")
+            self.report({'WARNING'}, tr("Select the wheels (with Ctrl) and keep the chain/belt active"))
             return {'CANCELLED'}
         loops._busy = True
         try:
@@ -214,9 +233,9 @@ class MECH_OT_loop_wheel_add(bpy.types.Operator):
 
 
 class MECH_OT_loop_wheel_remove(bpy.types.Operator):
-    """Tira a roda escolhida do percurso"""
+    """Removes the chosen wheel from the path"""
     bl_idname = "mech.loop_wheel_remove"
-    bl_label = "Tirar roda"
+    bl_label = "Remove Wheel"
     bl_options = {'REGISTER', 'UNDO'}
 
     @classmethod
@@ -238,9 +257,9 @@ class MECH_OT_loop_wheel_remove(bpy.types.Operator):
 
 
 class MECH_OT_loop_wheel_move(bpy.types.Operator):
-    """Muda a ordem da roda no percurso"""
+    """Changes the order of the wheel in the path"""
     bl_idname = "mech.loop_wheel_move"
-    bl_label = "Mover roda"
+    bl_label = "Move Wheel"
     bl_options = {'REGISTER', 'UNDO'}
 
     direction: IntProperty(default=1)
@@ -266,9 +285,9 @@ class MECH_OT_loop_wheel_move(bpy.types.Operator):
 
 
 class MECH_OT_loop_reorder(bpy.types.Operator):
-    """Põe as rodas em ordem em volta do centro (a primeira continua sendo a primeira)"""
+    """Sorts the wheels around the center (the first one stays first)"""
     bl_idname = "mech.loop_reorder"
-    bl_label = "Ordenar rodas"
+    bl_label = "Sort Wheels"
     bl_options = {'REGISTER', 'UNDO'}
 
     @classmethod
@@ -296,9 +315,9 @@ class MECH_OT_loop_reorder(bpy.types.Operator):
 
 
 class MECH_OT_loop_refresh(bpy.types.Operator):
-    """Recalcula o percurso, as conexões e o encaixe dos dentes"""
+    """Recalculates the path, the connections and the teeth fit"""
     bl_idname = "mech.loop_refresh"
-    bl_label = "Recalcular corrente/correia"
+    bl_label = "Recalculate Chain/Belt"
     bl_options = {'REGISTER', 'UNDO'}
 
     @classmethod
@@ -320,13 +339,12 @@ class MECH_UL_loop_wheels(bpy.types.UIList):
 
 
 class MECH_OT_loop_add_free(bpy.types.Operator):
-    """Cria uma corrente ou correia solta (sem rodas) no cursor 3D. Depois posicione as rodas, engrenagens ou
-    polias, selecione-as e a corrente/correia por último e use 'Ligar peças selecionadas'"""
+    """Creates a loose chain or belt (no wheels) at the 3D cursor. Then place the wheels, gears or pulleys, select them and, last, the chain/belt, and use 'Link Selected Parts'"""
     bl_idname = "mech.loop_add_free"
-    bl_label = "Corrente/correia solta"
+    bl_label = "Loose Chain/Belt"
     bl_options = {'REGISTER', 'UNDO'}
 
-    kind: EnumProperty(name="Tipo", items=[('CHAIN', "Corrente", ""), ('BELT', "Correia", "")], default='CHAIN')
+    kind: EnumProperty(name="Type", items=[('CHAIN', "Chain", ""), ('BELT', "Belt", "")], default='CHAIN')
 
     def execute(self, context):
         cur = context.scene.cursor
@@ -347,10 +365,9 @@ class MECH_OT_loop_add_free(bpy.types.Operator):
 
 
 class MECH_OT_loop_link_selected(bpy.types.Operator):
-    """Liga as peças selecionadas (rodas dentadas, engrenagens, polias) à corrente/correia selecionada.
-    A ordem do percurso é feita pela posição das peças em volta do centro"""
+    """Links the selected parts (sprockets, gears, pulleys) to the selected chain/belt. The path order comes from the position of the parts around the center"""
     bl_idname = "mech.loop_link_selected"
-    bl_label = "Ligar peças selecionadas"
+    bl_label = "Link Selected Parts"
     bl_options = {'REGISTER', 'UNDO'}
 
     @classmethod
@@ -363,14 +380,14 @@ class MECH_OT_loop_link_selected(bpy.types.Operator):
         if loop is None:
             ls = [o for o in context.selected_objects if loops.is_loop(o)]
             if len(ls) != 1:
-                self.report({'WARNING'}, "Selecione uma corrente/correia só (de preferência por último)")
+                self.report({'WARNING'}, tr("Select only one chain/belt (preferably last)"))
                 return {'CANCELLED'}
             loop = ls[0]
         m = loop.mech
         have = [lw.obj for lw in m.loop_wheels if lw.obj is not None]
         new = [o for o in context.selected_objects if o is not loop and _wheel_like(o) and o not in have]
         if not new:
-            self.report({'WARNING'}, "Selecione as rodas/engrenagens/polias junto com a corrente/correia")
+            self.report({'WARNING'}, tr("Select the wheels/gears/pulleys together with the chain/belt"))
             return {'CANCELLED'}
         allw = have + new
         if len(have) < 2 and m.loop_kind == 'CHAIN' and m.ch_preset == 'CUSTOM':
@@ -395,10 +412,10 @@ class MECH_OT_loop_link_selected(bpy.types.Operator):
             loops._busy = False
         loops.update_loop(loop, rebuild=True, scene=context.scene)
         st = m.loop_status
-        if any(w in st for w in ("sobrep", "mesmo lugar", "fora do plano", "não paralelo")):
+        if status_misplaced(st):
             self.report({'WARNING'}, st)
         else:
-            self.report({'INFO'}, "%d peças ligadas: %s" % (len(ordered), st))
+            self.report({'INFO'}, tr("%d parts linked: %s") % (len(ordered), st))
         return {'FINISHED'}
 
 

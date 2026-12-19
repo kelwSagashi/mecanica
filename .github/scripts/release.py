@@ -22,6 +22,7 @@ ADDON = ROOT / "src" / "mecanica_blender"
 INIT = ADDON / "__init__.py"
 MANIFEST = ADDON / "blender_manifest.toml"
 MANIFEST_RE = re.compile(r'^version\s*=\s*"[^"]*"', re.M)
+PYGEARS = ROOT / "vendor" / "pygears"
 CHANGELOG = ROOT / "CHANGELOG.md"
 DIST = ROOT / "dist"
 VERSION_RE = re.compile(r'("version"\s*:\s*\()(\d+)\s*,\s*(\d+)\s*,\s*(\d+)(\))')
@@ -131,6 +132,10 @@ def build_zip():
         for path in sorted(ADDON.rglob("*")):
             if path.is_file() and "__pycache__" not in path.parts and path.suffix != ".pyc":
                 z.write(path, Path("mecanica_blender") / path.relative_to(ADDON))
+        # antes do 4.2 o Blender não instala wheels: o pygears vai também como pasta
+        for path in sorted(PYGEARS.iterdir()):
+            if path.is_file():
+                z.write(path, Path("mecanica_blender") / "pygears" / path.name)
     return target
 
 

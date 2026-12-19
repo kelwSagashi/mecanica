@@ -9,6 +9,7 @@ import bpy
 from bpy.props import BoolProperty, CollectionProperty, EnumProperty, IntProperty, StringProperty
 
 from . import generate, serial, solver
+from .i18n import tr
 
 PRESET_DIR = "presets/mecanica/pecas"
 LIBRARY_DIR = "presets/mecanica/biblioteca"
@@ -95,12 +96,11 @@ def _read_json(path):
 
 
 class MECH_OT_piece_preset_save(bpy.types.Operator):
-    """Salva todas as configurações da peça ativa como um preset (dentes, corpo, seções do eixo,
-    laterais, movimento...). Fica disponível em todos os projetos"""
+    """Saves all the settings of the active part as a preset (teeth, body, shaft sections, sides, motion...). It becomes available in all projects"""
     bl_idname = "mech.piece_preset_save"
-    bl_label = "Salvar preset da peça"
+    bl_label = "Save Part Preset"
 
-    name: StringProperty(name="Nome", default="Minha peça")
+    name: StringProperty(name="Name", default="My part")
 
     @classmethod
     def poll(cls, context):
@@ -117,14 +117,14 @@ class MECH_OT_piece_preset_save(bpy.types.Operator):
                     saved=datetime.datetime.now().isoformat(timespec="seconds"), mech=piece_data(obj))
         with open(path, "w", encoding="utf-8") as fh:
             fh.write(serial.dumps(data))
-        self.report({'INFO'}, "Preset salvo: %s" % self.name)
+        self.report({'INFO'}, tr("Preset saved: %s") % self.name)
         return {'FINISHED'}
 
 
 class MECH_OT_piece_preset_apply(bpy.types.Operator):
-    """Aplica o preset nas peças selecionadas (a ativa primeiro)"""
+    """Applies the preset to the selected parts (the active one first)"""
     bl_idname = "mech.piece_preset_apply"
-    bl_label = "Aplicar preset"
+    bl_label = "Apply Preset"
     bl_options = {'REGISTER', 'UNDO'}
 
     filepath: StringProperty(options={'HIDDEN', 'SKIP_SAVE'})
@@ -137,19 +137,19 @@ class MECH_OT_piece_preset_apply(bpy.types.Operator):
         try:
             data = _read_json(self.filepath)
         except (OSError, ValueError) as e:
-            self.report({'ERROR'}, "Não consegui ler o preset: %s" % e)
+            self.report({'ERROR'}, tr("Could not read the preset: %s") % e)
             return {'CANCELLED'}
         objs = [context.active_object] + [o for o in context.selected_objects if o is not context.active_object]
         for o in objs:
             apply_piece_data(o, data.get("mech", {}))
-        self.report({'INFO'}, "Preset '%s' aplicado em %d peça(s)" % (data.get("name", "?"), len(objs)))
+        self.report({'INFO'}, tr("Preset '%s' applied to %d part(s)") % (data.get("name", "?"), len(objs)))
         return {'FINISHED'}
 
 
 class MECH_OT_piece_preset_remove(bpy.types.Operator):
-    """Apaga este preset (o arquivo some da pasta de presets)"""
+    """Deletes this preset (its file is removed from the presets folder)"""
     bl_idname = "mech.piece_preset_remove"
-    bl_label = "Apagar preset"
+    bl_label = "Delete Preset"
 
     filepath: StringProperty(options={'HIDDEN', 'SKIP_SAVE'})
 
@@ -164,9 +164,9 @@ class MECH_OT_piece_preset_remove(bpy.types.Operator):
 
 
 class MECH_OT_add_from_preset(bpy.types.Operator):
-    """Adiciona uma peça nova, já com as configurações do preset, no cursor 3D"""
+    """Adds a new part, already with the preset settings, at the 3D cursor"""
     bl_idname = "mech.add_from_preset"
-    bl_label = "Adicionar peça do preset"
+    bl_label = "Add Part from Preset"
     bl_options = {'REGISTER', 'UNDO'}
 
     filepath: StringProperty(options={'HIDDEN', 'SKIP_SAVE'})
@@ -175,9 +175,9 @@ class MECH_OT_add_from_preset(bpy.types.Operator):
         try:
             data = _read_json(self.filepath)
         except (OSError, ValueError) as e:
-            self.report({'ERROR'}, "Não consegui ler o preset: %s" % e)
+            self.report({'ERROR'}, tr("Could not read the preset: %s") % e)
             return {'CANCELLED'}
-        name = data.get("name", "Peça")
+        name = data.get("name", "Part")
         me = bpy.data.meshes.new(name)
         me[generate.GEN_FLAG] = True
         obj = bpy.data.objects.new(name, me)
@@ -196,25 +196,25 @@ class MECH_OT_add_from_preset(bpy.types.Operator):
 
 
 class MECH_MT_piece_presets(bpy.types.Menu):
-    """Aplicar um preset na peça ativa"""
-    bl_label = "Presets da peça"
+    """Apply a preset to the active part"""
+    bl_label = "Presets for This Part"
 
     def draw(self, context):
         layout = self.layout
         items = list_presets()
         if not items:
-            layout.label(text="Nenhum preset salvo ainda (use +)")
+            layout.label(text="No presets saved yet (use +)")
         for path, name in items:
             layout.operator("mech.piece_preset_apply", text=name, icon='PRESET').filepath = path
         layout.separator()
-        layout.operator("mech.piece_preset_save", text="Salvar a peça ativa como preset...", icon='ADD')
+        layout.operator("mech.piece_preset_save", text="Save the active part as a preset...", icon='ADD')
         if items:
             layout.menu("MECH_MT_piece_presets_remove", icon='TRASH')
-        layout.operator("mech.open_folder", text="Abrir a pasta de presets", icon='FILE_FOLDER').which = 'PRESETS'
+        layout.operator("mech.open_folder", text="Open the presets folder", icon='FILE_FOLDER').which = 'PRESETS'
 
 
 class MECH_MT_piece_presets_remove(bpy.types.Menu):
-    bl_label = "Apagar preset"
+    bl_label = "Delete Preset"
 
     def draw(self, context):
         for path, name in list_presets():
@@ -222,14 +222,14 @@ class MECH_MT_piece_presets_remove(bpy.types.Menu):
 
 
 class MECH_MT_add_presets(bpy.types.Menu):
-    """Shift+A > Mecânica > Presets de peça"""
-    bl_label = "Presets de peça"
+    """Shift+A > Mechanics > Part Presets"""
+    bl_label = "Part Presets"
 
     def draw(self, context):
         layout = self.layout
         items = list_presets()
         if not items:
-            layout.label(text="Nenhum preset (salve em Peça ativa > Presets)")
+            layout.label(text="No presets (save one in Active Part > Presets)")
         for path, name in items:
             layout.operator("mech.add_from_preset", text=name, icon='PRESET').filepath = path
 
@@ -300,9 +300,9 @@ def scan_library(wm):
 
 
 class MECH_OT_library_refresh(bpy.types.Operator):
-    """Relê a pasta da biblioteca"""
+    """Reads the library folder again"""
     bl_idname = "mech.library_refresh"
-    bl_label = "Atualizar biblioteca"
+    bl_label = "Refresh Library"
 
     def execute(self, context):
         scan_library(context.window_manager)
@@ -310,16 +310,15 @@ class MECH_OT_library_refresh(bpy.types.Operator):
 
 
 class MECH_OT_library_save(bpy.types.Operator):
-    """Salva as peças selecionadas na biblioteca (malha, configurações e as conexões entre elas),
-    para inserir em qualquer outro projeto. Filhos e peças do mesmo motor vão junto"""
+    """Saves the selected parts to the library (mesh, settings and the connections between them), to insert into any other project. Children and parts of the same engine are included"""
     bl_idname = "mech.library_save"
-    bl_label = "Salvar na biblioteca"
+    bl_label = "Save to Library"
 
-    name: StringProperty(name="Nome", default="")
-    category: StringProperty(name="Categoria", default="Geral",
-                             description="Ex.: Engrenagens, Embreagem, Motor, Eixos")
-    description: StringProperty(name="Descrição", default="")
-    overwrite: BoolProperty(name="Substituir se já existir", default=False)
+    name: StringProperty(name="Name", default="")
+    category: StringProperty(name="Category", default="General",
+                             description="E.g.: Gears, Clutch, Engine, Shafts")
+    description: StringProperty(name="Description", default="")
+    overwrite: BoolProperty(name="Replace if It Exists", default=False)
 
     @classmethod
     def poll(cls, context):
@@ -338,7 +337,7 @@ class MECH_OT_library_save(bpy.types.Operator):
         layout.prop(self, "description")
         layout.prop(self, "overwrite")
         n = len(_gather(context.selected_objects))
-        layout.label(text="%d objeto(s) vão para a biblioteca" % n, icon='INFO')
+        layout.label(text=tr("%d object(s) will go to the library") % n, icon='INFO')
 
     def execute(self, context):
         objs = _gather(context.selected_objects)
@@ -348,7 +347,7 @@ class MECH_OT_library_save(bpy.types.Operator):
         slug = _slug(self.name)
         jpath = os.path.join(d, slug + ".json")
         if os.path.exists(jpath) and not self.overwrite:
-            self.report({'ERROR'}, "Já existe '%s' na biblioteca (marque 'Substituir')" % self.name)
+            self.report({'ERROR'}, tr("'%s' already exists in the library (enable 'Replace if It Exists')") % self.name)
             return {'CANCELLED'}
         bpath = os.path.join(d, slug + ".blend")
         names = {o.name for o in objs}
@@ -364,7 +363,7 @@ class MECH_OT_library_save(bpy.types.Operator):
         roots = [o.name for o in objs if o.parent is None or o.parent.name not in names]
         ref = active.matrix_world.translation
         bpy.data.libraries.write(bpath, set(objs), fake_user=True, compress=True)
-        meta = dict(version=2, name=self.name, category=self.category.strip() or "Geral",
+        meta = dict(version=2, name=self.name, category=self.category.strip() or "General",
                     description=self.description, blend=os.path.basename(bpath),
                     objects=[o.name for o in objs], roots=roots, active=active.name,
                     origin=list(ref), kind=active.mech.gen_kind if active.type == 'MESH' else active.type,
@@ -373,7 +372,7 @@ class MECH_OT_library_save(bpy.types.Operator):
         with open(jpath, "w", encoding="utf-8") as fh:
             fh.write(serial.dumps(meta))
         scan_library(context.window_manager)
-        self.report({'INFO'}, "'%s' salvo na biblioteca (%d objetos)" % (self.name, len(objs)))
+        self.report({'INFO'}, tr("'%s' saved to the library (%d objects)") % (self.name, len(objs)))
         return {'FINISHED'}
 
 
@@ -390,7 +389,7 @@ def insert_item(context, json_path, location=None):
     for old, o in zip(got_names, data_to.objects):
         if o is not None:
             new[old] = o
-    coll = bpy.data.collections.new(meta.get("name", "Peça"))
+    coll = bpy.data.collections.new(meta.get("name", "Part"))
     context.scene.collection.children.link(coll)
     for o in new.values():
         coll.objects.link(o)
@@ -446,9 +445,9 @@ def insert_item(context, json_path, location=None):
 
 
 class MECH_OT_library_insert(bpy.types.Operator):
-    """Insere o item da biblioteca no cursor 3D, com as conexões entre as peças"""
+    """Inserts the library item at the 3D cursor, with the connections between its parts"""
     bl_idname = "mech.library_insert"
-    bl_label = "Inserir da biblioteca"
+    bl_label = "Insert from Library"
     bl_options = {'REGISTER', 'UNDO'}
 
     filepath: StringProperty(options={'HIDDEN', 'SKIP_SAVE'})
@@ -463,16 +462,16 @@ class MECH_OT_library_insert(bpy.types.Operator):
         try:
             objs = insert_item(context, path, context.scene.cursor.location)
         except (OSError, ValueError) as e:
-            self.report({'ERROR'}, "Não consegui inserir: %s" % e)
+            self.report({'ERROR'}, tr("Could not insert: %s") % e)
             return {'CANCELLED'}
-        self.report({'INFO'}, "%d objeto(s) inserido(s)" % len(objs))
+        self.report({'INFO'}, tr("%d object(s) inserted") % len(objs))
         return {'FINISHED'}
 
 
 class MECH_OT_library_remove(bpy.types.Operator):
-    """Apaga o item escolhido da biblioteca (os arquivos dele na pasta da biblioteca)"""
+    """Deletes the chosen item from the library (its files in the library folder)"""
     bl_idname = "mech.library_remove"
-    bl_label = "Apagar da biblioteca"
+    bl_label = "Delete from Library"
 
     @classmethod
     def poll(cls, context):
@@ -497,11 +496,11 @@ class MECH_OT_library_remove(bpy.types.Operator):
 
 
 class MECH_OT_open_folder(bpy.types.Operator):
-    """Abre a pasta no gerenciador de arquivos"""
+    """Opens the folder in the file manager"""
     bl_idname = "mech.open_folder"
-    bl_label = "Abrir pasta"
+    bl_label = "Open Folder"
 
-    which: EnumProperty(items=[('LIBRARY', "Biblioteca", ""), ('PRESETS', "Presets", "")], default='LIBRARY')
+    which: EnumProperty(items=[('LIBRARY', "Library", ""), ('PRESETS', "Presets", "")], default='LIBRARY')
 
     def execute(self, context):
         path = library_dir() if self.which == 'LIBRARY' else preset_dir()
@@ -538,13 +537,13 @@ _cat_cache = []
 
 def _categories(self, context):
     cats = sorted({it.category for it in context.window_manager.mech_library if it.category}, key=str.lower)
-    _cat_cache[:] = [('*', "Todas", "")] + [(c, c, "") for c in cats]   # o Blender precisa das strings vivas
+    _cat_cache[:] = [('*', "All", "")] + [(c, c, "") for c in cats]   # o Blender precisa das strings vivas
     return _cat_cache
 
 
 class MECH_MT_add_library(bpy.types.Menu):
-    """Shift+A > Mecânica > Biblioteca"""
-    bl_label = "Biblioteca"
+    """Shift+A > Mechanics > Library"""
+    bl_label = "Library"
 
     def draw(self, context):
         layout = self.layout
@@ -553,12 +552,12 @@ class MECH_MT_add_library(bpy.types.Menu):
             scan_library_safe()
         items = sorted(wm.mech_library, key=lambda it: (it.category.lower(), it.name.lower()))
         if not items:
-            layout.label(text="Biblioteca vazia (Mecânica > Biblioteca > Salvar)")
+            layout.label(text="Empty library (Mechanics > Library > Save)")
         cat = None
         for it in items:
             if it.category != cat:
                 cat = it.category
-                layout.label(text=cat or "Geral", icon='FILE_FOLDER')
+                layout.label(text=cat or "General", icon='FILE_FOLDER')
             layout.operator("mech.library_insert", text="   " + it.name).filepath = it.file
 
 
@@ -577,15 +576,14 @@ def _initial_scan():
 class MECH_AddonPreferences(bpy.types.AddonPreferences):
     bl_idname = __package__
 
-    library_path: StringProperty(name="Pasta da biblioteca", subtype='DIR_PATH', default="",
-                                 description="Vazio = pasta padrão do Blender (scripts/presets/mecanica/biblioteca). "
-                                             "Use uma pasta sua para compartilhar entre computadores")
+    library_path: StringProperty(name="Library Folder", subtype='DIR_PATH', default="",
+                                 description="Empty = the add-on's default folder. Use a folder of your own to share between computers")
 
     def draw(self, context):
         layout = self.layout
         layout.prop(self, "library_path")
-        layout.label(text="Pasta atual: " + library_dir())
-        layout.label(text="Presets de peça: " + preset_dir())
+        layout.label(text=tr("Current folder: ") + library_dir())
+        layout.label(text=tr("Part presets: ") + preset_dir())
 
 
 _classes = (MECH_AddonPreferences, MECH_LibraryItem, MECH_OT_piece_preset_save, MECH_OT_piece_preset_apply,
@@ -600,7 +598,7 @@ def register():
         bpy.utils.register_class(c)
     bpy.types.WindowManager.mech_library = CollectionProperty(type=MECH_LibraryItem)
     bpy.types.WindowManager.mech_library_active = IntProperty(default=0)
-    bpy.types.WindowManager.mech_library_category = EnumProperty(name="Categoria", items=_categories)
+    bpy.types.WindowManager.mech_library_category = EnumProperty(name="Category", items=_categories)
     try:
         bpy.app.timers.register(_initial_scan, first_interval=0.5)
     except Exception:

@@ -23,26 +23,27 @@ RACK_KEYS = ("teeth", "module", "thickness", "gen_height", "gen_pressure", "gen_
              "gen_clearance", "gen_head")
 
 KIND_ITEMS = [
-    ('GEAR', "Engrenagem", "Engrenagem (dentes externos, internos ou os dois)", 'MESH_CIRCLE', 0),
-    ('RACK', "Cremalheira", "Barra dentada", 'MOD_ARRAY', 1),
-    ('SHAFT', "Eixo", "Eixo que gira ou fixo", 'MESH_CYLINDER', 2),
-    ('BEARING', "Rolamento", "Rolamento de esferas", 'MESH_UVSPHERE', 3),
-    ('ENGINE', "Motor (virabrequim)", "Virabrequim, pistões, bielas e contrapesos", 'MOD_BUILD', 4),
-    ('SPROCKET', "Roda dentada (corrente)", "Roda para corrente de rolos", 'SETTINGS', 5),
-    ('PULLEY', "Polia", "Polia para correia (plana, V, redonda ou dentada)", 'MESH_CYLINDER', 6),
-    ('CHAIN', "Corrente (com 2 rodas)", "Duas rodas dentadas ligadas por uma corrente de rolos", 'LINKED', 7),
-    ('BELT', "Correia (com 2 polias)", "Duas polias ligadas por uma correia", 'MOD_CURVE', 8),
-    ('CLUTCH', "Embreagem completa", "Campana, cubo, discos de fricção, separadores e platô, montados", 'AUTOMERGE_ON', 9),
-    ('BASKET', "Campana", "Carcaça da embreagem com rasgos e engrenagem atrás", 'MESH_CYLINDER', 10),
-    ('CLUTCH_HUB', "Cubo de embreagem", "Cubo com estrias, bucha estriada e torres das molas", 'MESH_CYLINDER', 11),
-    ('FRICTION', "Disco de embreagem (fricção)", "Disco com orelhas e material de fricção", 'MESH_CIRCLE', 12),
-    ('SEPARATOR', "Disco separador", "Disco de aço com dentes internos", 'MESH_CIRCLE', 13),
-    ('PRESSURE', "Platô", "Placa de pressão com furos/copos das molas", 'MESH_CIRCLE', 14),
+    ('GEAR', "Gear", "Gear (external teeth, internal teeth or both)", 'MESH_CIRCLE', 0),
+    ('RACK', "Rack", "Toothed bar", 'MOD_ARRAY', 1),
+    ('SHAFT', "Shaft", "Shaft that rotates or stays fixed", 'MESH_CYLINDER', 2),
+    ('BEARING', "Bearing", "Ball bearing", 'MESH_UVSPHERE', 3),
+    ('ENGINE', "Engine (crankshaft)", "Crankshaft, pistons, connecting rods and counterweights", 'MOD_BUILD', 4),
+    ('SPROCKET', "Sprocket (chain)", "Wheel for roller chain", 'SETTINGS', 5),
+    ('PULLEY', "Pulley", "Pulley for belts (flat, V, round or toothed)", 'MESH_CYLINDER', 6),
+    ('CHAIN', "Chain (with 2 sprockets)", "Two sprockets linked by a roller chain", 'LINKED', 7),
+    ('BELT', "Belt (with 2 pulleys)", "Two pulleys linked by a belt", 'MOD_CURVE', 8),
+    ('CLUTCH', "Complete Clutch", "Basket, hub, friction plates, steel plates and pressure plate, assembled", 'AUTOMERGE_ON', 9),
+    ('BASKET', "Clutch Basket", "Clutch housing with slots and a gear behind it", 'MESH_CYLINDER', 10),
+    ('CLUTCH_HUB', "Clutch Hub", "Hub with splines, splined bushing and spring posts", 'MESH_CYLINDER', 11),
+    ('FRICTION', "Clutch Plate (friction)", "Plate with tabs and friction material", 'MESH_CIRCLE', 12),
+    ('SEPARATOR', "Steel Plate", "Steel plate with internal teeth", 'MESH_CIRCLE', 13),
+    ('PRESSURE', "Pressure Plate", "Pressure plate with spring holes/cups", 'MESH_CIRCLE', 14),
 ]
 
 CLUTCH_PART_KINDS = ('BASKET', 'CLUTCH_HUB', 'FRICTION', 'SEPARATOR', 'PRESSURE')
 
 from .clutch import KEYS as _CL_KEYS
+from .i18n import PROP_CTX, tr
 CLUTCH_KEYS = tuple("cl_" + k for k in _CL_KEYS)
 LOOP_KEYS = ("bt_profile", "bt_width", "bt_thick", "bt_pitch", "bt_tooth_h", "pl_flange", "ch_roller", "ch_even")
 
@@ -65,7 +66,7 @@ def _section(layout, op, flag, title, check=None, icon=None):
     row.prop(op, flag, text="", icon='DOWNARROW_HLT' if opened else 'RIGHTARROW', emboss=False)
     if check:
         row.prop(op, check, text="")
-    row.label(text=title, icon=icon or 'NONE')
+    row.label(text=title, icon=icon or 'NONE', text_ctxt="Mechanics")
     if not opened:
         return None
     col = box.column()
@@ -75,13 +76,13 @@ def _section(layout, op, flag, title, check=None, icon=None):
 
 
 SHAFT_MODELS = [
-    ('SIMPLE', "Simples", "Um cilindro"),
-    ('STEPPED', "Escalonado", "Pontas mais finas (mancais) e meio mais grosso"),
-    ('PINION', "Com engrenagem embutida", "Dentes de engrenagem no meio do eixo"),
-    ('SPLINED', "Estriado nas pontas", "Estrias nas duas pontas"),
-    ('COLLAR', "Com colar e canal", "Uma saliência (colar) e um canal (anel elástico)"),
-    ('FULL', "Exemplo completo", "Raio maior, engrenagem, anel, entalhe, rosca e raio menor, com chanfros"),
-    ('CUSTOM', "Vazio (1 seção)", "Começa com uma seção para montar do zero"),
+    ('SIMPLE', "Simple", "One cylinder"),
+    ('STEPPED', "Stepped", "Thinner ends (journals) and thicker middle"),
+    ('PINION', "With Built-in Gear", "Gear teeth in the middle of the shaft"),
+    ('SPLINED', "Splined Ends", "Splines on both ends"),
+    ('COLLAR', "With Collar and Groove", "One shoulder (collar) and one groove (snap ring)"),
+    ('FULL', "Full Example", "Larger radius, gear, ring, notch, thread and smaller radius, with chamfers"),
+    ('CUSTOM', "Empty (1 section)", "Starts with one section to build from scratch"),
 ]
 
 
@@ -142,86 +143,85 @@ def copy_section(dst, src):
 
 
 class MECH_OT_add_part(bpy.types.Operator, object_utils.AddObjectHelper):
-    """Adiciona uma peça mecânica. As opções ficam no painel 'Ajustar última operação'
-    (canto inferior esquerdo): cada mudança refaz a peça na hora"""
+    """Adds a mechanical part. The options are in the 'Adjust Last Operation' panel (lower left corner): each change rebuilds the part right away"""
     bl_idname = "mech.add_part"
-    bl_label = "Adicionar peça mecânica"
+    bl_label = "Add Mechanical Part"
     bl_options = {'REGISTER', 'UNDO', 'PRESET'}
 
-    kind: EnumProperty(name="Peça", items=KIND_ITEMS, default='GEAR')
-    tooth_mode: EnumProperty(name="Dentes", items=TOOTH_MODES, default='EXTERNAL')
+    kind: EnumProperty(name="Part", items=KIND_ITEMS, default='GEAR')
+    tooth_mode: EnumProperty(name="Teeth", items=TOOTH_MODES, default='EXTERNAL', **PROP_CTX)
     # posição
-    mesh_with_active: BoolProperty(name="Engrenar na peça ativa", default=True,
-                                   description="Se a peça ativa for engrenagem/cremalheira, a nova nasce engrenada nela")
-    angle: FloatProperty(name="Direção", default=0.0, subtype='ANGLE')
-    inside: BoolProperty(name="Por dentro (nos dentes internos)", default=False)
-    rack_offset: FloatProperty(name="Posição na cremalheira", default=0.0, unit='LENGTH')
+    mesh_with_active: BoolProperty(name="Mesh with the Active Part", default=True,
+                                   description="If the active part is a gear/rack, the new one is created already meshed with it")
+    angle: FloatProperty(name="Direction", default=0.0, subtype='ANGLE')
+    inside: BoolProperty(name="Inside (on the internal teeth)", default=False)
+    rack_offset: FloatProperty(name="Position on the Rack", default=0.0, unit='LENGTH')
     # motor
-    is_motor: BoolProperty(name="É motor", default=False)
-    speed: FloatProperty(name="Velocidade (RPM)", default=20.0)
+    is_motor: BoolProperty(name="Is a Motor", default=False)
+    speed: FloatProperty(name="Speed (RPM)", default=20.0)
     # eixo
-    radius: FloatProperty(name="Raio", default=0.1, min=0.001, unit='LENGTH')
-    s_length: FloatProperty(name="Comprimento", default=2.0, min=0.001, unit='LENGTH')
-    s_axis: EnumProperty(name="Eixo", items=AXIS_ITEMS, default='Z')
-    s_fixed: BoolProperty(name="Eixo fixo (não gira)", default=False)
-    s_model: EnumProperty(name="Modelo inicial", items=SHAFT_MODELS, default='SIMPLE',
-                          description="Seções de partida (mudar o modelo, o raio ou o comprimento recarrega as seções)")
+    radius: FloatProperty(name="Radius", default=0.1, min=0.001, unit='LENGTH')
+    s_length: FloatProperty(name="Length", default=2.0, min=0.001, unit='LENGTH')
+    s_axis: EnumProperty(name="Axis", items=AXIS_ITEMS, default='Z', **PROP_CTX)
+    s_fixed: BoolProperty(name="Fixed Shaft (does not rotate)", default=False)
+    s_model: EnumProperty(name="Starting Template", items=SHAFT_MODELS, default='SIMPLE',
+                          description="Starting sections (changing the template, the radius or the length reloads the sections)", **PROP_CTX)
     s_sections: CollectionProperty(type=MECH_SectionSpec, options={'SKIP_SAVE'})
-    s_count: IntProperty(name="Seções", default=1, min=1, max=40,
-                         description="Quantidade de seções do eixo (aumente para acrescentar no fim)")
+    s_count: IntProperty(name="Sections", default=1, min=1, max=40,
+                         description="Number of shaft sections (increase it to append at the end)")
     s_loaded: StringProperty(default="", options={'HIDDEN', 'SKIP_SAVE'})
-    s_bore: FloatProperty(name="Furo central (eixo oco)", default=0.0, min=0.0, unit='LENGTH')
+    s_bore: FloatProperty(name="Center Bore (hollow shaft)", default=0.0, min=0.0, unit='LENGTH')
     # corrente / correia
     # embreagem
-    c_radius: FloatProperty(name="Raio interno da campana", default=0.06, min=0.005, unit='LENGTH',
-                            description="Todas as outras medidas saem proporcionais a este raio")
-    c_discs: IntProperty(name="Discos de fricção", default=7, min=1, max=30)
-    c_fric_t: FloatProperty(name="Espessura do disco de fricção", default=0.003, min=0.0002, unit='LENGTH')
-    c_sep_t: FloatProperty(name="Espessura do separador", default=0.0016, min=0.0002, unit='LENGTH')
-    c_gap: FloatProperty(name="Folga entre discos", default=0.0002, min=0.0, unit='LENGTH')
-    c_tabs: IntProperty(name="Orelhas / rasgos", default=8, min=2, max=48)
-    c_splines: IntProperty(name="Estrias do cubo", default=24, min=4, max=96)
-    c_thick: FloatProperty(name="Espessura", default=0.003, min=0.0001, unit='LENGTH')
-    lw_teeth_a: IntProperty(name="Dentes da roda 1", default=18, min=6, max=200)
-    lw_teeth_b: IntProperty(name="Dentes da roda 2", default=36, min=6, max=200)
-    lw_pitch: FloatProperty(name="Passo da corrente", default=0.1, min=0.001, unit='LENGTH')
-    lw_r_a: FloatProperty(name="Raio da extremidade 1", default=0.5, min=0.005, unit='LENGTH',
-                          description="Raio da polia 1 (onde a correia passa)")
-    lw_r_b: FloatProperty(name="Raio da extremidade 2", default=0.25, min=0.005, unit='LENGTH')
-    lw_dist: FloatProperty(name="Distância entre centros", default=3.0, min=0.001, unit='LENGTH')
-    lw_angle: FloatProperty(name="Direção da roda 2", default=0.0, subtype='ANGLE')
-    lw_width: FloatProperty(name="Largura da roda", default=0.0, min=0.0, unit='LENGTH',
-                            description="0 = automático pela corrente/correia")
-    lw_bore: FloatProperty(name="Furo", default=0.05, min=0.0, unit='LENGTH')
-    lw_profile: EnumProperty(name="Perfil", items=[
-        ('FLAT', "Plana", ""), ('V', "Em V", ""), ('TIMING', "Dentada", ""), ('ROUND', "Redonda", "")], default='V')
+    c_radius: FloatProperty(name="Basket Inner Radius", default=0.06, min=0.005, unit='LENGTH',
+                            description="All other dimensions are proportional to this radius")
+    c_discs: IntProperty(name="Friction Plates", default=7, min=1, max=30)
+    c_fric_t: FloatProperty(name="Friction Plate Thickness", default=0.003, min=0.0002, unit='LENGTH')
+    c_sep_t: FloatProperty(name="Steel Plate Thickness", default=0.0016, min=0.0002, unit='LENGTH')
+    c_gap: FloatProperty(name="Gap Between Plates", default=0.0002, min=0.0, unit='LENGTH')
+    c_tabs: IntProperty(name="Tabs / Slots", default=8, min=2, max=48)
+    c_splines: IntProperty(name="Hub Splines", default=24, min=4, max=96)
+    c_thick: FloatProperty(name="Thickness", default=0.003, min=0.0001, unit='LENGTH')
+    lw_teeth_a: IntProperty(name="Sprocket 1 Teeth", default=18, min=6, max=200)
+    lw_teeth_b: IntProperty(name="Sprocket 2 Teeth", default=36, min=6, max=200)
+    lw_pitch: FloatProperty(name="Chain Pitch", default=0.1, min=0.001, unit='LENGTH')
+    lw_r_a: FloatProperty(name="End 1 Radius", default=0.5, min=0.005, unit='LENGTH',
+                          description="Radius of pulley 1 (where the belt runs)")
+    lw_r_b: FloatProperty(name="End 2 Radius", default=0.25, min=0.005, unit='LENGTH')
+    lw_dist: FloatProperty(name="Center Distance", default=3.0, min=0.001, unit='LENGTH')
+    lw_angle: FloatProperty(name="Wheel 2 Direction", default=0.0, subtype='ANGLE')
+    lw_width: FloatProperty(name="Wheel Width", default=0.0, min=0.0, unit='LENGTH',
+                            description="0 = automatic from the chain/belt")
+    lw_bore: FloatProperty(name="Bore", default=0.05, min=0.0, unit='LENGTH')
+    lw_profile: EnumProperty(name="Profile", items=[
+        ('FLAT', "Flat Face", ""), ('V', "V Groove", ""), ('TIMING', "Toothed", ""), ('ROUND', "Round Groove", "")], default='V')
     # medidas diretas (como no Add Gear): usadas quando 'Medidas por' = Medidas diretas
-    d_radius: FloatProperty(name="Raio", default=1.0, min=0.001, unit='LENGTH')
-    d_addendum: FloatProperty(name="Adendo", default=0.1, min=0.0, unit='LENGTH')
-    d_dedendum: FloatProperty(name="Dedendo", default=0.125, min=0.0, unit='LENGTH')
-    di_radius: FloatProperty(name="Raio", default=0.6, min=0.001, unit='LENGTH')
-    di_addendum: FloatProperty(name="Adendo", default=0.1, min=0.0, unit='LENGTH')
-    di_dedendum: FloatProperty(name="Dedendo", default=0.125, min=0.0, unit='LENGTH')
+    d_radius: FloatProperty(name="Radius", default=1.0, min=0.001, unit='LENGTH')
+    d_addendum: FloatProperty(name="Addendum", default=0.1, min=0.0, unit='LENGTH')
+    d_dedendum: FloatProperty(name="Dedendum", default=0.125, min=0.0, unit='LENGTH')
+    di_radius: FloatProperty(name="Radius", default=0.6, min=0.001, unit='LENGTH')
+    di_addendum: FloatProperty(name="Addendum", default=0.1, min=0.0, unit='LENGTH')
+    di_dedendum: FloatProperty(name="Dedendum", default=0.125, min=0.0, unit='LENGTH')
     # rolamento
-    b_r_in: FloatProperty(name="Raio do furo", default=0.1, min=0.001, unit='LENGTH')
-    b_r_out: FloatProperty(name="Raio externo", default=0.22, min=0.002, unit='LENGTH')
-    b_width: FloatProperty(name="Largura", default=0.08, min=0.001, unit='LENGTH')
-    b_balls: IntProperty(name="Esferas (0 = auto)", default=0, min=0, max=60)
-    mount_on_active: BoolProperty(name="Montar no eixo ativo", default=True)
-    fit_bore: BoolProperty(name="Ajustar furo ao eixo", default=True)
+    b_r_in: FloatProperty(name="Bore Radius", default=0.1, min=0.001, unit='LENGTH')
+    b_r_out: FloatProperty(name="Outer Radius", default=0.22, min=0.002, unit='LENGTH')
+    b_width: FloatProperty(name="Width", default=0.08, min=0.001, unit='LENGTH')
+    b_balls: IntProperty(name="Balls (0 = auto)", default=0, min=0, max=60)
+    mount_on_active: BoolProperty(name="Mount on the Active Shaft", default=True)
+    fit_bore: BoolProperty(name="Fit Bore to the Shaft", default=True)
     # motor (virabrequim)
-    cylinders: IntProperty(name="Cilindros", default=1, min=1, max=16)
-    layout_type: EnumProperty(name="Disposição", items=[
-        ('INLINE', "Em linha", ""), ('V', "Em V", ""), ('BOXER', "Boxer (contrapostos)", "")], default='INLINE')
-    bank_angle: FloatProperty(name="Ângulo do V", default=math.radians(90), min=math.radians(10),
+    cylinders: IntProperty(name="Cylinders", default=1, min=1, max=16)
+    layout_type: EnumProperty(name="Layout", items=[
+        ('INLINE', "Inline", ""), ('V', "V", ""), ('BOXER', "Boxer (opposed)", "")], default='INLINE', **PROP_CTX)
+    bank_angle: FloatProperty(name="V Angle", default=math.radians(90), min=math.radians(10),
                               max=math.radians(170), subtype='ANGLE')
-    e_bore: FloatProperty(name="Diâmetro do pistão", default=0.8, min=0.01, unit='LENGTH')
-    stroke: FloatProperty(name="Curso", default=0.8, min=0.01, unit='LENGTH')
-    rod_length: FloatProperty(name="Comprimento da biela", default=1.5, min=0.01, unit='LENGTH')
-    rpm: FloatProperty(name="Rotação (RPM)", default=120.0)
-    counterweights: BoolProperty(name="Contrapesos", default=True)
-    liners: BoolProperty(name="Camisas dos cilindros", default=True)
-    bearings: BoolProperty(name="Rolamentos nos mancais", default=True)
+    e_bore: FloatProperty(name="Piston Diameter", default=0.8, min=0.01, unit='LENGTH')
+    stroke: FloatProperty(name="Piston Stroke", default=0.8, min=0.01, unit='LENGTH', **PROP_CTX)
+    rod_length: FloatProperty(name="Connecting Rod Length", default=1.5, min=0.01, unit='LENGTH')
+    rpm: FloatProperty(name="Rotation (RPM)", default=120.0)
+    counterweights: BoolProperty(name="Counterweights", default=True)
+    liners: BoolProperty(name="Cylinder Liners", default=True)
+    bearings: BoolProperty(name="Main Bearings", default=True)
     # seções abertas/fechadas
     show_place: BoolProperty(default=True, options={'SKIP_SAVE'})
     show_teeth: BoolProperty(default=True, options={'SKIP_SAVE'})
@@ -246,7 +246,7 @@ class MECH_OT_add_part(bpy.types.Operator, object_utils.AddObjectHelper):
         if k == 'GEAR':
             layout.row().prop(self, "tooth_mode", expand=True)
             a = context.active_object
-            col = _section(layout, self, "show_place", "Engrenar na peça ativa", "mesh_with_active", 'SNAP_ON')
+            col = _section(layout, self, "show_place", "Mesh with the Active Part", "mesh_with_active", 'SNAP_ON')
             if col:
                 if a is not None and a.mech.role == 'RACK':
                     col.prop(self, "rack_offset")
@@ -255,65 +255,65 @@ class MECH_OT_add_part(bpy.types.Operator, object_utils.AddObjectHelper):
                     if a is not None and solver.gear_int(a) and solver.gear_ext(a) and self.tooth_mode != 'INTERNAL':
                         col.prop(self, "inside")
                 col.label(text=self._note(context), icon='INFO')
-            title = "Dentes internos (coroa)" if self.tooth_mode == 'INTERNAL' else "Dentes externos"
+            title = "Internal Teeth (ring gear)" if self.tooth_mode == 'INTERNAL' else "External Teeth"
             col = _section(layout, self, "show_teeth", title, icon='MESH_CIRCLE')
             if col:
                 col.row().prop(self, "dim_mode", expand=True)
                 col.prop(self, "teeth")
                 if self.dim_mode == 'DIRECT':
                     col.prop(self, "d_radius")
-                    col.prop(self, "thickness", text="Largura")
+                    col.prop(self, "thickness", text="Width")
                     col.prop(self, "d_addendum")
                     col.prop(self, "d_dedendum")
                     col.prop(self, "gen_rim" if self.tooth_mode == 'INTERNAL' else "gen_base", text="Base")
-                    col.label(text="Módulo: %.4g" % (2 * self.d_radius / max(self.teeth, 1)))
+                    col.label(text=tr("Module: %.4g") % (2 * self.d_radius / max(self.teeth, 1)))
                 else:
                     col.prop(self, "module")
-                    col.prop(self, "thickness", text="Largura da face")
+                    col.prop(self, "thickness", text="Face Width")
                     col.prop(self, "gen_rim" if self.tooth_mode == 'INTERNAL' else "gen_base", text="Base")
                     r = self.teeth * self.module / 2
-                    col.label(text="Raio primitivo: %.4g   Diâmetro: %.4g" % (r, 2 * r))
+                    col.label(text=tr("Pitch radius: %.4g   Diameter: %.4g") % (r, 2 * r))
                 if self.tooth_mode != 'INTERNAL':
                     col.prop(self, "shift")
-            col = _section(layout, self, "show_profile", "Perfil do dente")
+            col = _section(layout, self, "show_profile", "Tooth Profile")
             if col:
                 for p in ("gen_pressure", "gen_backlash", "gen_clearance", "gen_head", "gen_undercut", "gen_samples"):
                     col.prop(self, p)
             if self.tooth_mode == 'BOTH':
-                col = _section(layout, self, "show_inner", "Dentes internos", icon='MESH_TORUS')
+                col = _section(layout, self, "show_inner", "Internal Teeth", icon='MESH_TORUS')
                 if col:
                     from .ui import draw_inner_teeth
                     draw_inner_teeth(col, self)
             if self.tooth_mode in {'EXTERNAL', 'BOTH'}:
-                col = _section(layout, self, "show_body", "Corpo (aro, alma, cubo...)", "body_on", 'MOD_SOLIDIFY')
+                col = _section(layout, self, "show_body", "Body (rim, web, hub...)", "body_on", 'MOD_SOLIDIFY')
                 if col:
                     from .ui import draw_body_side
                     col.prop(self, "body_mirror")
                     col.prop(self, "body_open")
-                    for pfx, flag, title in (("bf", "show_bf", "Face da frente (+Z)"), ("bk", "show_bk", "Face de trás (−Z)")):
+                    for pfx, flag, title in (("bf", "show_bf", "Front Face (+Z)"), ("bk", "show_bk", "Back Face (−Z)")):
                         if pfx == "bk" and self.body_mirror:
                             continue
                         sub = _section(col, self, flag, title)
                         if sub:
                             draw_body_side(sub, self, pfx)
-                    sub = _section(col, self, "show_ribs", "Nervuras e furos de alívio")
+                    sub = _section(col, self, "show_ribs", "Ribs and Lightening Holes")
                     if sub:
                         for p in ("rib_count", "rib_width", "hole_count", "hole_radius", "hole_pos"):
                             sub.prop(self, p)
             if self.tooth_mode == 'EXTERNAL':
-                col = _section(layout, self, "show_bore", "Furo")
+                col = _section(layout, self, "show_bore", "Bore")
                 if col:
                     col.prop(self, "gen_bore_type", text="")
                     if self.gen_bore_type != 'NONE':
                         col.prop(self, "gen_bore")
                         if self.gen_bore_type in {'D_FLAT', 'KEYWAY', 'CROSS'}:
                             col.prop(self, "gen_bore_param")
-            col = _section(layout, self, "show_shape", "Hélice, cone e crown")
+            col = _section(layout, self, "show_shape", "Helix, Cone and Crown")
             if col:
                 col.prop(self, "gen_skew")
                 col.prop(self, "gen_cone")
                 col.prop(self, "gen_crown")
-            for p, flag, title in (("sf", "show_sf", "Lateral da frente"), ("sb", "show_sb", "Lateral de trás")):
+            for p, flag, title in (("sf", "show_sf", "Front Side"), ("sb", "show_sb", "Back Side")):
                 col = _section(layout, self, flag, title, p + "_on", 'SNAP_FACE')
                 if col:
                     col.prop(self, p + "_mode", text="")
@@ -323,22 +323,22 @@ class MECH_OT_add_part(bpy.types.Operator, object_utils.AddObjectHelper):
             if col:
                 col.prop(self, "speed")
         elif k == 'RACK':
-            col = _section(layout, self, "show_teeth", "Cremalheira", icon='MOD_ARRAY')
+            col = _section(layout, self, "show_teeth", "Rack", icon='MOD_ARRAY')
             if col:
                 for p in ("teeth", "module", "thickness", "gen_height"):
                     col.prop(self, p)
-                col.label(text="Comprimento: %.4g" % (self.teeth * math.pi * self.module))
-            col = _section(layout, self, "show_profile", "Perfil do dente")
+                col.label(text=tr("Length: %.4g") % (self.teeth * math.pi * self.module))
+            col = _section(layout, self, "show_profile", "Tooth Profile")
             if col:
                 for p in ("gen_pressure", "gen_backlash", "gen_clearance", "gen_head"):
                     col.prop(self, p)
         elif k == 'SHAFT':
-            col = _section(layout, self, "show_teeth", "Modelo inicial", icon='MESH_CYLINDER')
+            col = _section(layout, self, "show_teeth", "Starting Template", icon='MESH_CYLINDER')
             if col:
                 col.prop(self, "s_model", text="")
                 col.prop(self, "radius")
                 col.prop(self, "s_length")
-                col.label(text="Mudar estes três recarrega as seções", icon='INFO')
+                col.label(text="Changing these three reloads the sections", icon='INFO')
             col = layout.column()
             col.row().prop(self, "s_axis", expand=True)
             col.prop(self, "s_fixed")
@@ -357,14 +357,14 @@ class MECH_OT_add_part(bpy.types.Operator, object_utils.AddObjectHelper):
             col.prop(self, "c_gap")
             col.prop(self, "c_tabs")
             col.prop(self, "c_splines")
-            col = _section(layout, self, "show_teeth", "Engrenagens e placa atrás da campana", None, 'MESH_CIRCLE')
+            col = _section(layout, self, "show_teeth", "Gears and Plate Behind the Basket", None, 'MESH_CIRCLE')
             if col:
                 from .ui import draw_clutch
                 draw_clutch(col, self, '_BACK')
-            c2 = _section(layout, self, "show_motor", "Motor (na campana)", "is_motor", 'AUTO')
+            c2 = _section(layout, self, "show_motor", "Motor (on the basket)", "is_motor", 'AUTO')
             if c2:
                 c2.prop(self, "speed")
-            layout.label(text="Cada peça pode ser ajustada depois (Peça ativa)", icon='INFO')
+            layout.label(text="Each part can be adjusted later (Active Part)", icon='INFO')
         elif k in CLUTCH_PART_KINDS:
             from .ui import draw_clutch
             draw_clutch(layout, self, k, thick="c_thick")
@@ -385,15 +385,15 @@ class MECH_OT_add_part(bpy.types.Operator, object_utils.AddObjectHelper):
                 col.prop(self, "lw_angle")
                 col.prop(self, "ch_even")
             r = gears.sprocket_pitch_radius(self.teeth if k == 'SPROCKET' else self.lw_teeth_a, self.lw_pitch)
-            layout.label(text="Raio primitivo da roda 1: %.4g" % r)
-            c2 = _section(layout, self, "show_motor", "Motor (na roda 1)", "is_motor", 'AUTO')
+            layout.label(text=tr("Sprocket 1 pitch radius: %.4g") % r)
+            c2 = _section(layout, self, "show_motor", "Motor (on sprocket 1)", "is_motor", 'AUTO')
             if c2:
                 c2.prop(self, "speed")
         elif k in {'PULLEY', 'BELT'}:
             layout.row().prop(self, "lw_profile", expand=True)
             col = layout.column(align=True)
             if k == 'PULLEY':
-                col.prop(self, "lw_r_a", text="Raio")
+                col.prop(self, "lw_r_a", text="Radius")
             else:
                 col.prop(self, "lw_r_a")
             if k == 'BELT':
@@ -401,20 +401,20 @@ class MECH_OT_add_part(bpy.types.Operator, object_utils.AddObjectHelper):
                 col.prop(self, "lw_dist")
                 col.prop(self, "lw_angle")
             col = layout.column(align=True)
-            col.label(text="Correia:" if k == 'BELT' else "Canal / dentes (para a correia):")
+            col.label(text="Belt:" if k == 'BELT' else "Groove / teeth (for the belt):")
             col.prop(self, "bt_width")
             col.prop(self, "bt_thick")
             if self.lw_profile == 'TIMING':
                 col.prop(self, "bt_pitch")
                 col.prop(self, "bt_tooth_h")
                 n = max(6, round(2 * math.pi * self.lw_r_a / self.bt_pitch))
-                col.label(text="Polia 1: %d dentes (raio %.4g)" % (n, n * self.bt_pitch / (2 * math.pi)))
+                col.label(text=tr("Pulley 1: %d teeth (radius %.4g)") % (n, n * self.bt_pitch / (2 * math.pi)))
             col = layout.column(align=True)
             if self.lw_profile in {'FLAT', 'TIMING'}:
                 col.prop(self, "pl_flange")
             col.prop(self, "lw_width")
             col.prop(self, "lw_bore")
-            c2 = _section(layout, self, "show_motor", "Motor (na polia 1)", "is_motor", 'AUTO')
+            c2 = _section(layout, self, "show_motor", "Motor (on pulley 1)", "is_motor", 'AUTO')
             if c2:
                 c2.prop(self, "speed")
         elif k == 'BEARING':
@@ -432,12 +432,12 @@ class MECH_OT_add_part(bpy.types.Operator, object_utils.AddObjectHelper):
                 col.prop(self, "bank_angle")
             for p in ("e_bore", "stroke", "rod_length", "rpm", "counterweights", "liners", "bearings"):
                 col.prop(self, p)
-            col.label(text="Depois: painel Motor (+ / − cilindros)", icon='INFO')
-        col = _section(layout, self, "show_xform", "Transformação", icon='OBJECT_ORIGIN')
+            col.label(text="Later: Engine panel (+ / − cylinders)", icon='INFO')
+        col = _section(layout, self, "show_xform", "Transform", icon='OBJECT_ORIGIN')
         if col:
             if k == 'GEAR' and self.mesh_with_active and context.active_object is not None \
                     and context.active_object.mech.role in {'GEAR', 'RACK'}:
-                col.label(text="Engrenando: a posição vem da peça ativa", icon='INFO')
+                col.label(text="Meshing: the position comes from the active part", icon='INFO')
             col.prop(self, "align")
             col.prop(self, "location")
             col.prop(self, "rotation")
@@ -446,10 +446,10 @@ class MECH_OT_add_part(bpy.types.Operator, object_utils.AddObjectHelper):
         from .ui import draw_section
         box = layout.box()
         row = box.row(align=True)
-        row.label(text="Seções ao longo do eixo", icon='ALIGN_JUSTIFY')
+        row.label(text="Sections along the shaft", icon='ALIGN_JUSTIFY')
         row.prop(self, "s_count", text="")
         total = sum(sec.length for sec in self.s_sections)
-        box.label(text="Comprimento total: %.4g   (a 1ª seção fica no início −%s)" % (total, self.s_axis))
+        box.label(text=tr("Total length: %.4g   (the 1st section is at the −%s start)") % (total, self.s_axis))
         names = {k[0]: (k[1], k[3]) for k in SECTION_KINDS}
         for i, sec in enumerate(self.s_sections):
             b = box.box()
@@ -521,14 +521,14 @@ class MECH_OT_add_part(bpy.types.Operator, object_utils.AddObjectHelper):
     def _note(self, context):
         a = context.active_object
         if not self.mesh_with_active:
-            return "No cursor 3D"
+            return tr("At the 3D cursor")
         if a is None or a.mech.role not in {'GEAR', 'RACK'}:
-            return "Sem engrenagem ativa: no cursor 3D"
+            return tr("No active gear: at the 3D cursor")
         M = preview.engaged_matrix(a, self.teeth, self.module, self.tooth_mode == 'INTERNAL', self.angle,
                                    self.rack_offset, self.inside, self.shift)
         if M is None:
-            return "Não dá para engrenar assim: no cursor 3D"
-        return "Engrenada em %s" % a.name
+            return tr("Cannot mesh like this: at the 3D cursor")
+        return tr("Meshed with %s") % a.name
 
     # ------------------------------------------------------------ criação
     def invoke(self, context, event):
@@ -591,8 +591,8 @@ class MECH_OT_add_part(bpy.types.Operator, object_utils.AddObjectHelper):
         if k == 'CLUTCH' or k in CLUTCH_PART_KINDS:
             return self._clutch(context, base)
 
-        names = {'GEAR': ("Coroa_%dd" if self.tooth_mode == 'INTERNAL' else "Engrenagem_%dd") % self.teeth,
-                 'RACK': "Cremalheira", 'SHAFT': "Eixo_fixo" if self.s_fixed else "Eixo"}
+        names = {'GEAR': ("Ring_%dt" if self.tooth_mode == 'INTERNAL' else "Gear_%dt") % self.teeth,
+                 'RACK': "Rack", 'SHAFT': "Fixed_shaft" if self.s_fixed else "Shaft"}
         me = bpy.data.meshes.new(names[k])
         me[generate.GEN_FLAG] = True
         obj = bpy.data.objects.new(names[k], me)
@@ -707,7 +707,7 @@ class MECH_OT_add_part(bpy.types.Operator, object_utils.AddObjectHelper):
                                     dict(bt_profile=pr, bt_width=self.bt_width, bt_thick=self.bt_thick,
                                          bt_pitch=self.bt_pitch, bt_tooth_h=self.bt_tooth_h), matrix=base)
                 made.insert(0, loop)
-                if "sobrep" in loop.mech.loop_status:
+                if OL.status_overlap(loop.mech.loop_status):
                     self.report({'WARNING'}, loop.mech.loop_status)
         for o in context.view_layer.objects:
             o.select_set(False)
@@ -772,7 +772,7 @@ FLANGE_GEAR = dict(
 
 
 class MECH_MT_add_clutch(bpy.types.Menu):
-    bl_label = "Embreagem (veículos)"
+    bl_label = "Clutch (vehicles)"
 
     def draw(self, context):
         layout = self.layout
@@ -790,23 +790,23 @@ class MECH_MT_add_clutch(bpy.types.Menu):
 
 class MECH_MT_add(bpy.types.Menu):
     bl_idname = "MECH_MT_add"
-    bl_label = "Mecânica"
+    bl_label = "Mechanics"
 
     def draw(self, context):
         layout = self.layout
         layout.operator_context = 'EXEC_REGION_WIN'
         for label, kind, mode, icon in (
-                ("Engrenagem", 'GEAR', 'EXTERNAL', 'MESH_CIRCLE'),
-                ("Coroa interna", 'GEAR', 'INTERNAL', 'MESH_TORUS'),
-                ("Engrenagem com dentes internos e externos", 'GEAR', 'BOTH', 'MESH_TORUS'),
-                ("Cremalheira", 'RACK', None, 'MOD_ARRAY'),
-                ("Eixo", 'SHAFT', None, 'MESH_CYLINDER'),
-                ("Rolamento", 'BEARING', None, 'MESH_UVSPHERE'),
-                ("Motor (virabrequim)", 'ENGINE', None, 'MOD_BUILD'),
-                ("Roda dentada (corrente)", 'SPROCKET', None, 'SETTINGS'),
-                ("Polia", 'PULLEY', None, 'MESH_CYLINDER'),
-                ("Corrente (com 2 rodas)", 'CHAIN', None, 'LINKED'),
-                ("Correia (com 2 polias)", 'BELT', None, 'MOD_CURVE')):
+                ("Gear", 'GEAR', 'EXTERNAL', 'MESH_CIRCLE'),
+                ("Internal Ring Gear", 'GEAR', 'INTERNAL', 'MESH_TORUS'),
+                ("Gear with Internal and External Teeth", 'GEAR', 'BOTH', 'MESH_TORUS'),
+                ("Rack", 'RACK', None, 'MOD_ARRAY'),
+                ("Shaft", 'SHAFT', None, 'MESH_CYLINDER'),
+                ("Bearing", 'BEARING', None, 'MESH_UVSPHERE'),
+                ("Engine (crankshaft)", 'ENGINE', None, 'MOD_BUILD'),
+                ("Sprocket (chain)", 'SPROCKET', None, 'SETTINGS'),
+                ("Pulley", 'PULLEY', None, 'MESH_CYLINDER'),
+                ("Chain (with 2 sprockets)", 'CHAIN', None, 'LINKED'),
+                ("Belt (with 2 pulleys)", 'BELT', None, 'MOD_CURVE')):
             op = layout.operator("mech.add_part", text=label, icon=icon)
             op.kind = kind
             if mode:
@@ -814,12 +814,12 @@ class MECH_MT_add(bpy.types.Menu):
         layout.menu("MECH_MT_add_clutch", icon='AUTOMERGE_ON')
         layout.menu("MECH_MT_add_shift", icon='FORCE_HARMONIC')
         layout.menu("MECH_MT_add_wheels", icon='MESH_TORUS')
-        op = layout.operator("mech.add_part", text="Engrenagem com cubo e ressaltos", icon='MOD_SOLIDIFY')
+        op = layout.operator("mech.add_part", text="Gear with Hub and Lugs", icon='MOD_SOLIDIFY')
         op.kind = 'GEAR'
         op.tooth_mode = 'EXTERNAL'
         for k, v in HUB_GEAR.items():
             setattr(op, k, v)
-        op = layout.operator("mech.add_part", text="Engrenagem com flange entalhada", icon='MOD_SOLIDIFY')
+        op = layout.operator("mech.add_part", text="Gear with Notched Flange", icon='MOD_SOLIDIFY')
         op.kind = 'GEAR'
         op.tooth_mode = 'EXTERNAL'
         for k, v in FLANGE_GEAR.items():
@@ -828,12 +828,12 @@ class MECH_MT_add(bpy.types.Menu):
         layout.menu("MECH_MT_add_presets", icon='PRESET')
         layout.menu("MECH_MT_add_library", icon='ASSET_MANAGER')
         layout.separator()
-        layout.operator("mech.loop_from_selected", text="Corrente nas rodas selecionadas", icon='CON_FOLLOWPATH').kind = 'CHAIN'
-        layout.operator("mech.loop_add_free", text="Corrente solta (ligar depois)", icon='LINKED').kind = 'CHAIN'
-        layout.operator("mech.loop_add_free", text="Correia solta (ligar depois)", icon='LINKED').kind = 'BELT'
-        layout.operator("mech.loop_from_selected", text="Correia nas rodas selecionadas", icon='CON_FOLLOWPATH').kind = 'BELT'
+        layout.operator("mech.loop_from_selected", text="Chain on the Selected Wheels", icon='CON_FOLLOWPATH').kind = 'CHAIN'
+        layout.operator("mech.loop_add_free", text="Loose Chain (link later)", icon='LINKED').kind = 'CHAIN'
+        layout.operator("mech.loop_add_free", text="Loose Belt (link later)", icon='LINKED').kind = 'BELT'
+        layout.operator("mech.loop_from_selected", text="Belt on the Selected Wheels", icon='CON_FOLLOWPATH').kind = 'BELT'
         layout.separator()
-        layout.operator("mech.demo", text="Cena de exemplo", icon='PLAY')
+        layout.operator("mech.demo", text="Example Scene", icon='PLAY')
 
 
 def _add_menu(self, context):
@@ -851,12 +851,12 @@ def _shaft(context):
 
 
 class MECH_OT_section_add(bpy.types.Operator):
-    """Adiciona uma seção ao eixo (logo depois da selecionada)"""
+    """Adds a section to the shaft (right after the selected one)"""
     bl_idname = "mech.section_add"
-    bl_label = "Adicionar seção"
+    bl_label = "Add Section"
     bl_options = {'REGISTER', 'UNDO'}
 
-    kind: EnumProperty(name="Tipo", items=SECTION_KINDS, default='CYL')
+    kind: EnumProperty(name="Type", items=SECTION_KINDS, default='CYL', **PROP_CTX)
 
     @classmethod
     def poll(cls, context):
@@ -887,9 +887,9 @@ class MECH_OT_section_add(bpy.types.Operator):
 
 
 class MECH_OT_section_remove(bpy.types.Operator):
-    """Remove a seção selecionada"""
+    """Removes the selected section"""
     bl_idname = "mech.section_remove"
-    bl_label = "Remover seção"
+    bl_label = "Remove Section"
     bl_options = {'REGISTER', 'UNDO'}
 
     @classmethod
@@ -908,9 +908,9 @@ class MECH_OT_section_remove(bpy.types.Operator):
 
 
 class MECH_OT_section_move(bpy.types.Operator):
-    """Move a seção selecionada para cima ou para baixo (ordem ao longo do eixo)"""
+    """Moves the selected section up or down (order along the shaft)"""
     bl_idname = "mech.section_move"
-    bl_label = "Mover seção"
+    bl_label = "Move Section"
     bl_options = {'REGISTER', 'UNDO'}
 
     direction: IntProperty(default=1)
@@ -933,9 +933,9 @@ class MECH_OT_section_move(bpy.types.Operator):
 
 
 class MECH_OT_section_duplicate(bpy.types.Operator):
-    """Duplica a seção selecionada"""
+    """Duplicates the selected section"""
     bl_idname = "mech.section_duplicate"
-    bl_label = "Duplicar seção"
+    bl_label = "Duplicate Section"
     bl_options = {'REGISTER', 'UNDO'}
 
     @classmethod
@@ -967,10 +967,10 @@ class MECH_UL_sections(bpy.types.UIList):
         names = {k[0]: (k[1], k[3]) for k in SECTION_KINDS}
         name, ic = names.get(item.kind, (item.kind, 'DOT'))
         row = layout.row(align=True)
-        row.label(text="%d. %s" % (index + 1, name), icon=ic)
-        detail = "c=%.3g" % item.length
+        row.label(text="%d. %s" % (index + 1, tr(name)), icon=ic)
+        detail = tr("L=%.3g") % item.length
         if item.kind == 'GEAR':
-            detail += "  %d dentes" % item.teeth
+            detail += tr("  %d teeth") % item.teeth
         else:
             detail += "  r=%.3g" % item.radius
         row.label(text=detail)
