@@ -196,7 +196,7 @@ def _on_frame(scene, *args):
         try:
             update_spring(o)
         except Exception as e:
-            print("[Mechanics] spring %s: %s" % (o.name, e))
+            print("[Mecanica] spring %s: %s" % (o.name, e))
 
 
 @persistent

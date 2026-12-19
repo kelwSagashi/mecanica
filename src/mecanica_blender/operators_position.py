@@ -471,7 +471,7 @@ class MECH_MT_step(bpy.types.Menu):
 
 
 class MECH_MT_main(bpy.types.Menu):
-    bl_label = "Mechanics"
+    bl_label = "Mecanica"
     bl_idname = "MECH_MT_main"
 
     def draw(self, context):

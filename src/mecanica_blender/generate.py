@@ -209,7 +209,7 @@ def regenerate(obj, force=False):
         return True
     except Exception as e:  # parâmetros impossíveis: mantém a malha anterior e mostra o aviso
         obj["mech_gen_error"] = str(e)
-        print("[Mechanics] could not rebuild the mesh of %s: %s" % (obj.name, e))
+        print("[Mecanica] could not rebuild the mesh of %s: %s" % (obj.name, e))
         return False
     finally:
         _busy.discard(obj.name)
@@ -247,7 +247,7 @@ def fix_old_meshes():
                     fixed.append(obj.name)
             obj.data["mech_rev"] = MESH_REV
         except Exception as e:
-            print("[Mechanics] fixing mesh of %s: %s" % (obj.name, e))
+            print("[Mecanica] fixing mesh of %s: %s" % (obj.name, e))
     if fixed:
-        print("[Mechanics] meshes fixed: %s" % ", ".join(fixed))
+        print("[Mecanica] meshes fixed: %s" % ", ".join(fixed))
     return fixed

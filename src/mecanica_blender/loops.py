@@ -701,7 +701,7 @@ def update_loop(loop, rebuild=False, scene=None):
                 lm.loop_status = status
             cache["sig"] = sig
     except Exception as e:
-        print("[Mechanics] error updating %s: %s" % (loop.name, e))
+        print("[Mecanica] error updating %s: %s" % (loop.name, e))
         import traceback
         traceback.print_exc()
     finally:

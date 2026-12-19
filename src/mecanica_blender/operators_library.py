@@ -222,7 +222,7 @@ class MECH_MT_piece_presets_remove(bpy.types.Menu):
 
 
 class MECH_MT_add_presets(bpy.types.Menu):
-    """Shift+A > Mechanics > Part Presets"""
+    """Shift+A > Mecanica > Part Presets"""
     bl_label = "Part Presets"
 
     def draw(self, context):
@@ -542,7 +542,7 @@ def _categories(self, context):
 
 
 class MECH_MT_add_library(bpy.types.Menu):
-    """Shift+A > Mechanics > Library"""
+    """Shift+A > Mecanica > Library"""
     bl_label = "Library"
 
     def draw(self, context):
@@ -552,7 +552,7 @@ class MECH_MT_add_library(bpy.types.Menu):
             scan_library_safe()
         items = sorted(wm.mech_library, key=lambda it: (it.category.lower(), it.name.lower()))
         if not items:
-            layout.label(text="Empty library (Mechanics > Library > Save)")
+            layout.label(text="Empty library (Mecanica > Library > Save)")
         cat = None
         for it in items:
             if it.category != cat:

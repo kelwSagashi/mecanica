@@ -465,7 +465,7 @@ def restore_user_ties(context, root, saved):
             o.matrix_parent_inverse = par.matrix_world.inverted()
             o.matrix_world = M
     if lost:
-        print("[Mechanics] %d connection(s) could not be restored (the engine part no longer exists)" % lost)
+        print("[Mecanica] %d connection(s) could not be restored (the engine part no longer exists)" % lost)
     return lost
 
 
@@ -773,7 +773,7 @@ def _restore_selection(context, root, keys):
             vl.objects.active = act
             act.select_set(True)
     except Exception as e:
-        print("[Mechanics] selection after rebuilding the engine:", e)
+        print("[Mecanica] selection after rebuilding the engine:", e)
 
 
 def place_user_shaft(context, root, bo, shaft, offset=0.0):
@@ -922,7 +922,7 @@ def _run_rebuilds():
             try:
                 rebuild_engine(bpy.context, root)
             except Exception as e:
-                print("[Mechanics] error rebuilding the engine:", e)
+                print("[Mecanica] error rebuilding the engine:", e)
     return None
 
 

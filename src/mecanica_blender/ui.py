@@ -70,7 +70,7 @@ class MECH_UL_links(bpy.types.UIList):
 class MECH_PT_base:
     bl_space_type = 'VIEW_3D'
     bl_region_type = 'UI'
-    bl_category = "Mechanics"
+    bl_category = "Mecanica"
 
 
 def _obj(context):
@@ -123,7 +123,7 @@ class MECH_PT_sim(MECH_PT_base, bpy.types.Panel):
             op.value = max(0.001, round(sg[3], 3))
         elif s.time_scale != 1.0:
             col.prop(s, "time_scale")
-        col.label(text="Add parts: Shift+A > Mechanics", icon='ADD')
+        col.label(text="Add parts: Shift+A > Mecanica", icon='ADD')
 
 
 class MECH_PT_sim_opts(MECH_PT_base, bpy.types.Panel):
@@ -268,7 +268,7 @@ class MECH_PT_obj_mesh(_Sub, bpy.types.Panel):
             box.label(text="Preview in orange", icon='HIDE_OFF')
             box.prop(m, "pending_scale")
             box.prop(m, "pending_center")
-            box.prop(m, "pending_rotate", text="Rotate", text_ctxt="Mechanics")
+            box.prop(m, "pending_rotate", text="Rotate", text_ctxt="Mecanica")
             r = box.row(align=True)
             r.scale_y = 1.3
             r.operator("mech.apply_pending", icon='CHECKMARK')
@@ -947,7 +947,7 @@ def draw_clutch(layout, data, kind, prefix="cl_", thick="thickness"):
         first = keys[0]
         if first.startswith("?"):
             row = col.row()
-            row.prop(data, prefix + first[1:], text=title, text_ctxt="Mechanics")
+            row.prop(data, prefix + first[1:], text=title, text_ctxt="Mecanica")
             if not getattr(data, prefix + first[1:]):
                 continue
             keys = keys[1:]
@@ -964,7 +964,7 @@ def draw_clutch(layout, data, kind, prefix="cl_", thick="thickness"):
                 col.label(text=tr(lab or prop.name) + ":")
                 col.row(align=True).prop(data, key, expand=True)
             elif lab:
-                col.prop(data, key, text=lab, text_ctxt="Mechanics")
+                col.prop(data, key, text=lab, text_ctxt="Mecanica")
             else:
                 col.prop(data, key)
 
@@ -1182,7 +1182,7 @@ class MECH_PT_links(MECH_PT_base, bpy.types.Panel):
         row.operator("mech.remove_link", text="", icon='REMOVE')
         row = layout.row()
         row.prop(s, "links_show_all", text="Show All", toggle=True,
-                 icon='PRESET' if s.links_show_all else 'RESTRICT_SELECT_OFF', text_ctxt="Mechanics")
+                 icon='PRESET' if s.links_show_all else 'RESTRICT_SELECT_OFF', text_ctxt="Mecanica")
         scope = selection_scope(context)
         if not s.links_show_all:
             if not context.selected_objects:
@@ -1337,7 +1337,7 @@ class MECH_PT_position(MECH_PT_base, bpy.types.Panel):
 
         if s.enabled:
             layout.label(text="Simulation on: only ordinary or 'Drag' parts", icon='INFO')
-        layout.label(text="Also in the Mechanics menu and on the right-click menu.", icon='INFO')
+        layout.label(text="Also in the Mecanica menu and on the right-click menu.", icon='INFO')
 
 
 class MECH_PT_engine(MECH_PT_base, bpy.types.Panel):
@@ -1678,7 +1678,7 @@ class MECH_PT_obj_drum(_Sub, bpy.types.Panel):
             c.prop(m, "dr_brg_w")
             c.prop(m, "dr_brg_off")
         box = layout.box()
-        box.label(text="Pedal: select the shift drum and use Mechanics > Engine and Gearbox > Shift Shaft",
+        box.label(text="Pedal: select the shift drum and use Mecanica > Engine and Gearbox > Shift Shaft",
                   icon='INFO')
         box = layout.box()
         box.label(text="Forks (select the forks and, last, the shift drum):")
@@ -1755,7 +1755,7 @@ def _gk(context):
 def _props(layout, m, names, title=None):
     box = layout.box() if title else layout
     if title:
-        box.label(text=title, text_ctxt="Mechanics")
+        box.label(text=title, text_ctxt="Mecanica")
     c = box.column(align=True)
     for n in names:
         c.prop(m, n)
@@ -1977,7 +1977,7 @@ class MECH_PT_obj_valve(_Sub, bpy.types.Panel):
 def _spring_anchor_box(L, m, title=None):
     b = L.box()
     if title:
-        b.label(text=title, text_ctxt="Mechanics")
+        b.label(text=title, text_ctxt="Mecanica")
     b.prop(m, "sp_anchor_on")
     if m.sp_anchor_on:
         b.prop(m, "sp_anchor", text="Attached To")

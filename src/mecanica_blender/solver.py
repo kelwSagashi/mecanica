@@ -1664,7 +1664,7 @@ def _on_playback_start(scene, *args):
     try:
         _resume_if_paused(scene)
     except Exception as e:
-        print("[Mechanics] on play:", e)
+        print("[Mecanica] on play:", e)
 
 
 @persistent
@@ -1676,7 +1676,7 @@ def _on_frame_change(scene, *args):
         try:
             simulate_to(scene, scene.frame_current)
         except Exception as e:  # nunca travar a reprodução
-            print("[Mechanics] simulation error:", e)
+            print("[Mecanica] simulation error:", e)
 
 
 _in_drag = False
@@ -1801,7 +1801,7 @@ def _on_depsgraph(scene, depsgraph=None):
                 fe.written.add(o.name)
             _apply(fe)
     except Exception as e:
-        print("[Mechanics] error updating the part:", e)
+        print("[Mecanica] error updating the part:", e)
     finally:
         _in_drag = False
 

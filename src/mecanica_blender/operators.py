@@ -587,7 +587,7 @@ class MECH_OT_bake(bpy.types.Operator):
                 solver.simulate_to(scene, f)
                 for o in objs:
                     for p in _transform_paths(o):
-                        o.keyframe_insert(p, frame=f, group="Mechanics")
+                        o.keyframe_insert(p, frame=f, group="Mecanica")
         finally:
             solver.WRAP_ANGLES = True
         for o in objs:
@@ -639,7 +639,7 @@ class MECH_OT_demo(bpy.types.Operator):
     def execute(self, context):
         scene = context.scene
         scene.mech.enabled = False
-        coll = bpy.data.collections.new("Mechanics_Example")
+        coll = bpy.data.collections.new("Mecanica_Example")
         scene.collection.children.link(coll)
         layer_coll = context.view_layer.layer_collection.children[coll.name]
         context.view_layer.active_layer_collection = layer_coll

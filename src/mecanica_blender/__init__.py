@@ -3,7 +3,7 @@ bl_info = {
     "author": "Claude",
     "version": (1, 23, 0),
     "blender": (3, 4, 0),
-    "location": "3D View > Add (Shift+A) > Mechanics  and  Sidebar (N) > Mechanics",
+    "location": "3D View > Add (Shift+A) > Mecanica  and  Sidebar (N) > Mecanica",
     "description": "Automates the motion of mechanical parts: gears, shafts, racks, crankshafts, pistons, connecting rods, valvetrains, bearings, chains, belts, gearboxes, wheels and tires, attached parts and parts that push each other by contact",
     "doc_url": "",
     "warning": "",

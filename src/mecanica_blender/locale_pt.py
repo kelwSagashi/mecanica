@@ -115,7 +115,7 @@ PT = {
     "225/45 R17 (car)": "225/45 R17 (carro)",
     "245/40 R18 (sports car)": "245/40 R18 (carro esportivo)",
     "265/70 R16 (pickup/SUV)": "265/70 R16 (caminhonete/SUV)",
-    "3D View > Add (Shift+A) > Mechanics  and  Sidebar (N) > Mechanics":
+    "3D View > Add (Shift+A) > Mecanica  and  Sidebar (N) > Mecanica":
         "Vista 3D > Adicionar (Shift+A) > Mecânica  e  Barra lateral (N) > Mecânica",
     "415 (motorcycle, 1/2\")": "415 (moto, 1/2\")",
     "420 (motorcycle)": "420 (moto)",
@@ -145,7 +145,7 @@ PT = {
     "Add Lobe": "Adicionar ressalto",
     "Add Mechanical Part": "Adicionar peça mecânica",
     "Add Part from Preset": "Adicionar peça do preset",
-    "Add parts: Shift+A > Mechanics": "Adicionar peças: Shift+A > Mecânica",
+    "Add parts: Shift+A > Mecanica": "Adicionar peças: Shift+A > Mecânica",
     "Add Rack": "Adicionar cremalheira",
     "Add Section": "Adicionar seção",
     "Add Selected Wheels": "Adicionar rodas selecionadas",
@@ -184,7 +184,7 @@ PT = {
     "Along the rod (fits into the gear groove)": "Na direção da haste (encaixa no canal da engrenagem)",
     "Also changes the small end of the connecting rod. 0 = automatic":
         "Também muda o olhal menor da biela. 0 = automático",
-    "Also in the Mechanics menu and on the right-click menu.": "Também no menu Mecânica e no botão direito.",
+    "Also in the Mecanica menu and on the right-click menu.": "Também no menu Mecânica e no botão direito.",
     "Angle": "Ângulo",
     "Angle (degrees) covered by each counterweight": "Ângulo (graus) que cada contrapeso cobre",
     "Angle (degrees) covered by the counterweight": "Ângulo (graus) que o contrapeso cobre",
@@ -711,7 +711,7 @@ PT = {
     "Empty (1 section)": "Vazio (1 seção)",
     "Empty = the add-on's default folder. Use a folder of your own to share between computers":
         "Vazio = pasta padrão do Blender (scripts/presets/mecanica/biblioteca). Use uma pasta sua para compartilhar entre computadores",
-    "Empty library (Mechanics > Library > Save)": "Biblioteca vazia (Mecânica > Biblioteca > Salvar)",
+    "Empty library (Mecanica > Library > Save)": "Biblioteca vazia (Mecânica > Biblioteca > Salvar)",
     "Empty parented to the crank marking the crankpin. If empty, uses Radius and Angle":
         "Empty filho da manivela marcando o moente. Se vazio, usa Raio e Ângulo",
     "Empty parented to the piston marking the pin. If empty, uses the piston origin":
@@ -1143,7 +1143,7 @@ PT = {
     "Max": "Máx",
     "Max. Frames to Recalculate": "Máx. quadros a recalcular",
     "Maximum Search Travel": "Curso máximo de busca",
-    "Mechanics": "Mecânica",
+    "Mecanica": "Mecânica",
     "Mecânica Automática (Gears and Mechanisms)": "Mecânica Automática (Engrenagens e Mecanismos)",
     "Mesh": "Malha",
     "Mesh '%s' loaded: check the preview and click Apply":
@@ -1341,7 +1341,7 @@ PT = {
     "Pedal Travel": "Curso do pedal",
     "Pedal travel: +1 = pressed to shift up, −1 = to shift down, 0 = released. Animate it to change gears with the pedal":
         "Curso do pedal: +1 = pisou para subir marcha, −1 = para descer, 0 = solto. Anime para trocar as marchas pelo pedal",
-    "Pedal: select the shift drum and use Mechanics > Engine and Gearbox > Shift Shaft":
+    "Pedal: select the shift drum and use Mecanica > Engine and Gearbox > Shift Shaft":
         "Pedal: selecione o trambulador e use Mecânica > Motor e câmbio > Eixo de câmbio",
     "Petals": "Pétalas",
     "Phase / Start": "Fase / início",
@@ -1722,8 +1722,8 @@ PT = {
     "Shift Shaft": "Eixo de câmbio",
     "Shift Shaft (pedal)": "Eixo de câmbio (pedal)",
     "Shift Star": "Estrela do seletor",
-    "Shift+A > Mechanics > Library": "Shift+A > Mecânica > Biblioteca",
-    "Shift+A > Mechanics > Part Presets": "Shift+A > Mecânica > Presets de peça",
+    "Shift+A > Mecanica > Library": "Shift+A > Mecânica > Biblioteca",
+    "Shift+A > Mecanica > Part Presets": "Shift+A > Mecânica > Presets de peça",
     "Shifting (%s → %s)": "Trocando (%s → %s)",
     "Shifts the camshaft (SOHC/OHV) sideways": "Desloca o comando (SOHC/OHV) para o lado",
     "Shifts the pair of gears along the axis (0 = at the front end)":

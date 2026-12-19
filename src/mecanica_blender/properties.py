@@ -291,7 +291,7 @@ def _sp_anchor_upd(self, context):
     try:
         springs.update_spring(self.id_data, force=True)
     except Exception as e:
-        print("[Mechanics] spring:", e)
+        print("[Mecanica] spring:", e)
 
 
 def _sp_anchor_toggle(self, context):

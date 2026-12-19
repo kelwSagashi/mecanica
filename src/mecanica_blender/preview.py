@@ -148,7 +148,7 @@ def refresh(context=None):
     try:
         _refresh_pending(context)
     except Exception as ex:
-        print("[Mechanics] mesh preview:", ex)
+        print("[Mecanica] mesh preview:", ex)
     _redraw()
     return None
 
@@ -225,7 +225,7 @@ def _draw():
         M = o.matrix_world @ pending_adjust(o.mech, o.mech.pending_mesh)
         _draw_cache(_pcache, sh, M, (1.0, 0.55, 0.1, 0.25), (1.0, 0.6, 0.15, 0.6))
     except Exception as e:
-        print("[Mechanics] preview drawing:", e)
+        print("[Mecanica] preview drawing:", e)
 
 
 def register():

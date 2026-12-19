@@ -46,7 +46,7 @@ Versão atual: **1.23.0** (`__init__.py` → `bl_info["version"]`).
 | `loops.py` | Corrente/correia; handlers precisam de `@persistent` |
 | `i18n.py`, `locale_pt.py` | Idiomas: `tr()` para textos montados com `%`; textos passados direto o Blender traduz sozinho. Todo texto novo: inglês no código + português em `locale_pt.py` |
 | `wheels/` | Wheel do `pygears` (código em `vendor/pygears/`, refazer com `.github/scripts/build_wheel.py`). O zip clássico leva também a pasta `pygears/` |
-| `ui.py` | Painéis (aba "Mechanics"/"Mecânica" na barra lateral). Helper `_props(layout, m, nomes, título)` |
+| `ui.py` | Painéis (aba "Mecanica"/"Mecânica" na barra lateral). Helper `_props(layout, m, nomes, título)` |
 
 ## Estado do câmbio (o que o usuário pediu e decidiu)
 - **Garfos**: uma haste por eixo (o garfo da 3ª do eixo principal numa haste, os outros 2 na outra); a distância

@@ -5,9 +5,9 @@ import bpy
 from .locale_pt import PT
 
 _LOCALES = ("pt_BR", "pt_PT")
-# O Blender procura o rótulo dos operadores em "Operator" e o resto em "*". O contexto "Mechanics" é do addon:
+# O Blender procura o rótulo dos operadores em "Operator" e o resto em "*". O contexto "Mecanica" é do addon:
 # serve para palavras que o Blender já traduz com outro sentido ("Pitch", "Stroke", "Wall"...).
-CONTEXT = "Mechanics"
+CONTEXT = "Mecanica"
 _CONTEXTS = ("*", "Operator", CONTEXT)
 # argumento das propriedades com palavras assim (o Blender 3.x ainda não aceita)
 PROP_CTX = {"translation_context": CONTEXT} if bpy.app.version >= (4, 2, 0) else {}

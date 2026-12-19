@@ -66,7 +66,7 @@ def _section(layout, op, flag, title, check=None, icon=None):
     row.prop(op, flag, text="", icon='DOWNARROW_HLT' if opened else 'RIGHTARROW', emboss=False)
     if check:
         row.prop(op, check, text="")
-    row.label(text=title, icon=icon or 'NONE', text_ctxt="Mechanics")
+    row.label(text=title, icon=icon or 'NONE', text_ctxt="Mecanica")
     if not opened:
         return None
     col = box.column()
@@ -790,7 +790,7 @@ class MECH_MT_add_clutch(bpy.types.Menu):
 
 class MECH_MT_add(bpy.types.Menu):
     bl_idname = "MECH_MT_add"
-    bl_label = "Mechanics"
+    bl_label = "Mecanica"
 
     def draw(self, context):
         layout = self.layout
